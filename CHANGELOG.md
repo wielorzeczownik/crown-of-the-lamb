@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.2](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.1...v3.1.2) - 2026-12-07
+
+### Dependencies
+
+- Pin picoserve to 0.20.1, 0.21 freezes the main loop on portal reload (#253) ([7fe608a](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/7fe608af1068cba721fd6b918cc540cbddf8ba03))
+
 ## [3.1.1](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.0...v3.1.1) - 2026-12-07
 
 ### Bug Fixes
