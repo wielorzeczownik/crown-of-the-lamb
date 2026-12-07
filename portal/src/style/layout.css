@@ -41,14 +41,14 @@
 
 .tab-button {
   min-height: 2.75rem;
-  padding: 0.6rem 0.75rem;
+  padding: 0.6rem 0.35rem; /* all five fit next to the locale at full width */
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
   text-align: center;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
   cursor: pointer;
   scroll-snap-align: start;
