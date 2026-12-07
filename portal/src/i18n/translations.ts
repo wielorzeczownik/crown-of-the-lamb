@@ -35,7 +35,8 @@ export type Translations = {
   btnWifiSave: string;
   btnConfigReset: string;
   btnWifiReset: string;
-  modalConfirm: string;
+  modalWifiResetConfirm: string;
+  toastDismiss: string;
   modalCancel: string;
   modalConfigResetMsg: string;
   modalWifiResetMsg: string;
@@ -56,6 +57,7 @@ export type Translations = {
   otaSuccess: string;
   otaBadMagic: string;
   otaError: string;
+  otaUnsigned: string;
   // Document / accessibility
   metaDescription: string;
   ariaEyePreview: string;

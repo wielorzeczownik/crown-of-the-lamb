@@ -20,6 +20,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+a.button {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+
 .button::before {
   position: absolute;
   inset: -2px;
@@ -31,14 +37,19 @@
   transition: border-color 0.06s;
 }
 
-.button:active {
-  filter: brightness(1.55);
-  transform: scale(0.96);
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .button:focus-visible {
   outline: 2px solid var(--white);
   outline-offset: 3px;
+}
+
+.button:not(:disabled):active {
+  filter: brightness(1.55);
+  transform: scale(0.96);
 }
 
 /* Secondary dark fill, like inactive tab */
@@ -48,7 +59,7 @@
 }
 
 .button--outline::before {
-  border-color: var(--accent);
+  border-color: var(--muted);
 }
 
 .button--outline:active {

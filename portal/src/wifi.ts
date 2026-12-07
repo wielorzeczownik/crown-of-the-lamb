@@ -2,9 +2,7 @@ import * as api from '@/api';
 import { translate } from '@/i18n';
 import { showToast } from '@/toast';
 
-// Firmware stores the SSID in a fixed 32-byte string, so an over-long name is
-// silently dropped to an empty string on the device. Reject it here in bytes
-// (not chars) — multibyte characters make a 32-char name exceed 32 bytes.
+// The firmware keeps 32 bytes, and Polish letters take two each
 const SSID_MAX_BYTES = 32;
 
 export async function saveWifi(ssidInput: HTMLInputElement): Promise<void> {
@@ -22,7 +20,7 @@ export async function saveWifi(ssidInput: HTMLInputElement): Promise<void> {
   try {
     const response = await api.saveWifi(ssid);
     if (!response.ok) {
-      showToast(false, `${translate('toastError')} ${response.status}`);
+      showToast(false, `${translate('toastError')} (HTTP ${response.status})`);
       return;
     }
     showToast(true, translate('toastRestarting'));

@@ -10,6 +10,9 @@ const ESP_IMAGE_MAGIC = 0xe9;
 
 const otaState = { isInitialized: false };
 
+// The firmware refuses images not signed with the release key
+const HTTP_FORBIDDEN = 403;
+
 // Waiting for the device after a flash
 const DEVICE_BACK_ATTEMPTS = 15;
 const DEVICE_BACK_INTERVAL_MS = 2000;
@@ -63,7 +66,7 @@ async function checkGithub(): Promise<void> {
 
     if (currentVersion && isNewerVersion(latestTag, currentVersion)) {
       statusElement.textContent = `${translate('otaUpdateAvailable')}: ${latestTag}`;
-      statusElement.style.color = 'var(--accent)';
+      statusElement.classList.add('card__value--highlight');
       if (binAsset) {
         downloadLink.href = binAsset.browser_download_url;
         downloadLink.textContent = `${translate('otaDownloadLink')} (${binAsset.name})`;
@@ -71,12 +74,12 @@ async function checkGithub(): Promise<void> {
       }
     } else {
       statusElement.textContent = translate('otaUpToDate');
-      statusElement.style.color = '';
+      statusElement.classList.remove('card__value--highlight');
       downloadWrap.hidden = true;
     }
   } catch {
     statusElement.textContent = translate('otaNoGithub');
-    statusElement.style.color = '';
+    statusElement.classList.remove('card__value--highlight');
   }
 }
 
@@ -102,21 +105,19 @@ export function initOta(): void {
 
   uploadButton.addEventListener('click', () => {
     const file = fileInput.files?.[0];
-    if (!file) return;
-
-    void file
-      .slice(0, 1)
-      .arrayBuffer()
-      .then((buffer) => {
-        if (new Uint8Array(buffer)[0] !== ESP_IMAGE_MAGIC) {
-          showToast(false, translate('otaBadMagic'));
-          return;
-        }
-        void runFirmwareUpload(file);
-      });
+    if (file) void uploadIfFirmware(file);
   });
 
   void checkGithub();
+}
+
+async function uploadIfFirmware(file: File): Promise<void> {
+  const [magic] = new Uint8Array(await file.slice(0, 1).arrayBuffer());
+  if (magic !== ESP_IMAGE_MAGIC) {
+    showToast(false, translate('otaBadMagic'));
+    return;
+  }
+  await runFirmwareUpload(file);
 }
 
 async function runFirmwareUpload(file: File): Promise<void> {
@@ -134,8 +135,8 @@ async function runFirmwareUpload(file: File): Promise<void> {
   progressWrap.hidden = false;
   progressBar.value = 0;
 
-  const isFlashed = await wasFlashed(file, progressBar);
-  showToast(isFlashed, translate(isFlashed ? 'otaSuccess' : 'otaError'));
+  const result = await flash(file, progressBar);
+  showToast(result === 'otaSuccess', translate(result));
 
   // Back to the idle state either way
   progressWrap.hidden = true;
@@ -144,19 +145,22 @@ async function runFirmwareUpload(file: File): Promise<void> {
   fileInput.dispatchEvent(new Event('change'));
 }
 
-async function wasFlashed(
+// The translation key of the outcome
+async function flash(
   file: File,
   progressBar: HTMLProgressElement
-): Promise<boolean> {
+): Promise<'otaSuccess' | 'otaError' | 'otaUnsigned'> {
   try {
     const status = await api.uploadFirmware(
       file,
       (percent) => (progressBar.value = percent)
     );
-    return status >= 200 && status < 300;
+    if (status === HTTP_FORBIDDEN) return 'otaUnsigned';
+    return status >= 200 && status < 300 ? 'otaSuccess' : 'otaError';
   } catch {
     // The whole image went out but the reply got lost in the restart
-    return progressBar.value === 100 && (await isDeviceBack());
+    const isBack = progressBar.value === 100 && (await isDeviceBack());
+    return isBack ? 'otaSuccess' : 'otaError';
   }
 }
 

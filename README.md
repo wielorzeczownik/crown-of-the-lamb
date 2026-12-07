@@ -152,6 +152,8 @@ esptool.py --chip esp32 write_flash 0x0 crown-of-the-lamb.bin
 
 After that you don't need the cable anymore. Open the portal and upload `crown-of-the-lamb-ota.bin` in the OTA tab.
 
+The OTA image is signed, and the crown only switches to an image signed with the release key. Anyone else on its WiFi can't flash their own firmware. The USB flash isn't checked, so the cable always works.
+
 ## Configuration
 
 When it boots, the crown starts its own WiFi network. Connect from a phone or laptop and the portal should open by itself. If it doesn't, go to `192.168.4.1`.
@@ -203,7 +205,7 @@ You need the Xtensa `esp` Rust toolchain.
 ```bash
 # One-time toolchain setup
 cargo install espup espflash
-espup install --targets esp32
+espup install --targets esp32 --toolchain-version 1.100.0.0
 source "$HOME/export-esp.sh"   # add this to your shell profile
 
 # Build, flash and open the serial monitor

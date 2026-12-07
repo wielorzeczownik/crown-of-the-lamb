@@ -2,12 +2,16 @@ use embedded_graphics::pixelcolor::{IntoStorage, Rgb565};
 #[cfg_attr(not(target_arch = "xtensa"), allow(unused_imports))]
 use micromath::F32Ext;
 
-use crate::eye::EyeState;
+use crate::{
+  eye::EyeState,
+  sin_bitmap::{SIN_BMP, SIN_BMP_H, SIN_BMP_ROW, SIN_BMP_W, SIN_EYE_X, SIN_EYE_Y},
+};
 
 // Display geometry
 pub const DISPLAY_W: i32 = 240;
 pub const DISPLAY_H: i32 = 240;
 const DISPLAY_CENTER: i32 = DISPLAY_W / 2;
+const DISPLAY_RADIUS_SQ: i32 = DISPLAY_CENTER * DISPLAY_CENTER;
 // One row of RGB565 pixels
 pub const ROW_PIXELS: usize = DISPLAY_W as usize;
 pub const ROW_BYTES: usize = ROW_PIXELS * 2;
@@ -53,12 +57,8 @@ const SLITHER_COLS: usize = SIN_BMP_W as usize + 1;
 // Room around the Sin for wobbling edges and the soft rim
 const SIN_SPAN_PAD: i32 = 6;
 
-const DISPLAY_RADIUS_SQ: i32 = DISPLAY_CENTER * DISPLAY_CENTER; // for radial gradient
-
 const BLACK: u16 = 0;
 const HIGHLIGHT: Rgb565 = Rgb565::new(31, 55, 22);
-
-use crate::sin_bitmap::{SIN_BMP, SIN_BMP_H, SIN_BMP_ROW, SIN_BMP_W, SIN_EYE_X, SIN_EYE_Y};
 
 /// Pixel with big-endian bytes in memory, as the panel wants them
 fn wire(color: Rgb565) -> u16 {
@@ -204,8 +204,7 @@ impl Frame {
   }
 
   /// Draws gradient, highlight, then pupil or Sin, in wire byte order
-  pub fn render_row(&self, row: i32, out: &mut [u16]) {
-    let out = &mut out[..ROW_PIXELS];
+  pub fn render_row(&self, row: i32, out: &mut [u16; ROW_PIXELS]) {
     // Half-open range, so a shut lid really is shut
     if !(self.lid_top..self.lid_bottom).contains(&row) {
       out.fill(0);
@@ -287,7 +286,8 @@ impl Frame {
     let origin = self.center_x + sway as i32;
     let half_w = SIN_BMP_W / 2;
 
-    // Every run of ink gets wobbly edges like the pupil, never thinner than a pixel
+    // Every run of ink gets wobbly edges like the pupil, never thinner than a
+    // pixel
     let mut painted = [0_u32; ROW_PIXELS.div_ceil(32)];
     let mut run_start = None;
     for (rel_x, &wave) in (-half_w..=half_w).zip(self.slither.iter()) {
@@ -514,7 +514,8 @@ mod tests {
     eye.blink = 1.0;
     eye.expr_squint = 0.0;
     eye.expr_mode = Expression::Sin;
-    // Without wiggle the Sin holds still, so the per-pixel reference can follow it
+    // Without wiggle the Sin holds still, so the per-pixel reference can follow
+    // it
     assert_matches_reference(&eye, 0.0);
 
     eye.x = 0.9;

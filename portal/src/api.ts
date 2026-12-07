@@ -1,17 +1,13 @@
 import type { Expression } from '@/renderer';
 import type { EyeConfig } from '@/types';
 
-// The ESP32 picoserve server handles one TCP connection at a time.
-// Serialise all API requests so the browser never opens a second connection
-// while one is already in flight
+// One request at a time, the crown's server chokes on parallel connections
 const queue = { tail: Promise.resolve() };
 
 async function settle(promise: Promise<unknown>): Promise<void> {
   try {
     await promise;
-  } catch {
-    // Ignore errors
-  }
+  } catch {}
 }
 
 async function runQueued(input: string, init?: RequestInit): Promise<Response> {
@@ -19,7 +15,6 @@ async function runQueued(input: string, init?: RequestInit): Promise<Response> {
   return fetch(input, init);
 }
 
-// Low-level transport queues the request so only one is ever in flight
 function request(input: string, init?: RequestInit): Promise<Response> {
   const result = runQueued(input, init);
   queue.tail = settle(result);
@@ -33,7 +28,6 @@ export async function getConfig(): Promise<EyeConfig> {
   return (await response.json()) as EyeConfig;
 }
 
-// Encode a config as a form body
 export function encodeConfig(
   fields: Partial<Record<keyof EyeConfig, number>>
 ): string {

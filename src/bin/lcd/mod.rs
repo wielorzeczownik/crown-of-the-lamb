@@ -78,7 +78,8 @@ impl Lcd {
     [first, second, cmd]: [DmaTxBuf; 3],
     pins: [Output<'static>; 2],
   ) -> Self {
-    // mipidsi turns the panel on with random GRAM, hide it until the first frame
+    // mipidsi turns the panel on with random GRAM, hide it until the first
+    // frame
     dc.set_low();
     spi.write(&[DISPOFF]).expect("lcd: command write failed");
     // Full width once, rows are set per chunk
@@ -125,8 +126,13 @@ impl Lcd {
       let (head, pixels, _) = unsafe { data.align_to_mut::<u16>() };
       assert!(head.is_empty(), "lcd: DMA buffer not aligned");
       let mut dirty: Option<(usize, usize)> = None;
-      for (row, (idx, out)) in (chunk_start..).zip(pixels.chunks_exact_mut(ROW_PIXELS).enumerate())
-      {
+      for (row, (idx, out)) in (chunk_start..).zip(
+        pixels
+          .as_chunks_mut::<ROW_PIXELS>()
+          .0
+          .iter_mut()
+          .enumerate(),
+      ) {
         frame.render_row(row, out);
         // as above, rows are 480 bytes so they stay aligned
         let (_, words, _) = unsafe { out.align_to::<u32>() };

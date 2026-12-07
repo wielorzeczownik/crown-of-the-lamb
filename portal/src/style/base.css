@@ -12,14 +12,6 @@ body {
   overflow: hidden;
 }
 
-.hint-text {
-  padding: 0 0.5rem;
-  font-size: 0.7rem;
-  color: var(--muted);
-  text-align: center;
-  opacity: 0.7;
-}
-
 body {
   display: flex;
   flex-direction: column;
@@ -38,4 +30,13 @@ body {
   line-height: 1.6;
   color: var(--text);
   background: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

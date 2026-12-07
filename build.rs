@@ -38,8 +38,8 @@ fn main() {
   assert!(build.success(), "Vite build exited with error");
 
   linker_be_nice();
-  // make sure linkall.x is the last linker script (otherwise might cause problems
-  // with flip-link)
+  // make sure linkall.x is the last linker script (otherwise might cause
+  // problems with flip-link)
   println!("cargo:rustc-link-arg=-Tlinkall.x");
 }
 

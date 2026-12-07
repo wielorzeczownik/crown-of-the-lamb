@@ -4,11 +4,11 @@ mod ota;
 mod portal;
 mod wifi;
 
-// Portal UI
-const PORTAL_HTML: &str = include_str!("../../../portal/dist/index.html");
 use embassy_net::Stack;
 use embassy_time::Duration;
 use picoserve::routing::{get, post};
+
+const PORTAL_HTML: &str = include_str!("../../../portal/dist/index.html");
 
 pub(super) struct StaticContent {
   pub body: &'static str,
@@ -47,7 +47,7 @@ impl picoserve::response::Content for JsonBytes {
   }
 }
 
-// Catchall: unknown paths serve the config page
+// Any unknown path gets the config page
 struct PortalFallback;
 
 impl picoserve::routing::PathRouterService<(), ()> for PortalFallback {
@@ -81,7 +81,7 @@ pub async fn web_task(
   tx_buf: &'static mut [u8; 2048],
 ) -> ! {
   let app = picoserve::Router::from_service(PortalFallback)
-        // Captive portal detection: different OSes probe different well-known URLs
+        // Each OS probes its own URL to spot a captive portal
         .route("/generate_204",              get(portal::generate_204))
         .route("/gen_204",                   get(portal::generate_204))
         .route("/ncsi.txt",                  get(portal::ncsi_txt))

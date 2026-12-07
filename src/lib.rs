@@ -9,6 +9,7 @@ pub mod display;
 pub mod eye;
 #[cfg(target_arch = "xtensa")]
 pub mod ota;
+pub mod signature;
 pub mod sin_bitmap;
 pub mod sound;
 pub mod storage;

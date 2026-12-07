@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { Expression } from '@/renderer';
-import { config } from '@/state';
+import { DEFAULT_CONFIG } from '@/state';
 
 function firmwareSource(path: string): string {
   const url = new URL(`../../${path}`, import.meta.url);
@@ -85,7 +85,7 @@ describe('default config', () => {
   const constants = firmwareSource('src/constants.rs');
 
   it('starts from the same values the firmware boots with', () => {
-    const pairs: [keyof typeof config, string][] = [
+    const pairs: [keyof typeof DEFAULT_CONFIG, string][] = [
       ['pupil_length', 'DEFAULT_PUPIL_HEIGHT'],
       ['wiggle_amp', 'DEFAULT_WIGGLE_AMPLITUDE'],
       ['blink_interval', 'DEFAULT_BLINK_INTERVAL'],
@@ -104,7 +104,7 @@ describe('default config', () => {
     ];
 
     for (const [field, constant] of pairs) {
-      expect(config[field], `${field} vs ${constant}`).toBe(
+      expect(DEFAULT_CONFIG[field], `${field} vs ${constant}`).toBe(
         rustConstant(constants, constant)
       );
     }
@@ -112,7 +112,7 @@ describe('default config', () => {
 });
 
 const RARITY_CLAMP =
-  /^ +([A-Z]+)_RARITY_CFG\.store\(value\.clamp\((\d+), (\d+)\)/;
+  /^ +([A-Z]+)_RARITY_CFG\.store\(value\.clamp\(0, RARITY_MAX\)/;
 
 describe('slider ranges', () => {
   const webConfig = firmwareSource('src/bin/web/config.rs');
@@ -149,8 +149,8 @@ describe('slider ranges', () => {
       .filter((match) => match !== null)
       .map((match) => ({
         id: `${match[1].toLowerCase()}-rarity`,
-        min: Number(match[2]),
-        max: Number(match[3]),
+        min: 0,
+        max: rustConstant(webConfig, 'RARITY_MAX'),
       }));
 
     expect(clamps).toHaveLength(8);

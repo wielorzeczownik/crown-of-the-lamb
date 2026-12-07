@@ -1,3 +1,5 @@
+use core::f32::consts::PI;
+
 #[cfg_attr(not(target_arch = "xtensa"), allow(unused_imports))]
 use micromath::F32Ext;
 use oorandom::Rand32;
@@ -256,8 +258,7 @@ impl EyeState {
     }
   }
 
-  /// Immediately start an expression (used by sound triggers and reset).
-  /// Cancels any queued expression
+  /// Starts an expression right away and drops any queued one
   pub fn trigger_expr(&mut self, mode: Expression, param: f32) {
     self.pending_expr = None;
     self.set_mode(mode);
@@ -265,9 +266,7 @@ impl EyeState {
     self.expr_param = param;
   }
 
-  /// Sets the active expression, logging every real transition so the current
-  /// mimic is visible in the logs regardless of trigger source (web, sound,
-  /// idle)
+  /// Logs every real change, whatever triggered it
   fn set_mode(&mut self, mode: Expression) {
     if mode != self.expr_mode {
       #[cfg(target_arch = "xtensa")]
@@ -276,12 +275,11 @@ impl EyeState {
     self.expr_mode = mode;
   }
 
-  /// Queue an expression to start at the next blink close (used by UI buttons)
+  /// Starts an expression behind the next blink, which begins now
   pub fn queue_expr(&mut self, mode: Expression, param: f32) {
     self.pending_expr = Some((mode, param));
-    match self.blink_phase {
-      BlinkPhase::Open | BlinkPhase::Opening => self.start_close(),
-      _ => {} // already closing/closed
+    if matches!(self.blink_phase, BlinkPhase::Open | BlinkPhase::Opening) {
+      self.start_close();
     }
   }
 
@@ -426,7 +424,8 @@ impl EyeState {
     let target_x = if hearing { self.sound_x } else { self.gaze_x } + drift_x;
     let target_y = self.gaze_y + drift_y;
 
-    // Axes owned by an active expression skip the spring and lose their momentum
+    // Axes owned by an active expression skip the spring and lose their
+    // momentum
     if expr_active {
       self.gaze_vx = 0.0;
     } else {
@@ -443,20 +442,16 @@ impl EyeState {
       self.update_blink(drowsy);
     }
 
-    // Expression animations advance and set this frame's squint/pupil targets
     self.apply_expression(dt_ms);
 
-    // Smoothly lerp expr_squint toward its target.
-    // Fast in (tracking expression), slow out (eyelid drifts back after
-    // expression)
+    // Squint and pupil go into a mood fast and drift back out slowly
     let squint_rate = if self.expr_squint_target >= self.expr_squint {
-      0.025 // fast in
+      0.025
     } else {
-      0.010 // slow out
+      0.010
     };
     self.expr_squint += (self.expr_squint_target - self.expr_squint) * squint_rate * dt_ms;
 
-    // Smoothly lerp pupil scale
     let expressing = (self.expr_pupil_target - 1.0).abs() >= (self.expr_pupil_scale - 1.0).abs();
     let pupil_rate = if expressing { 0.025 } else { 0.010 };
     self.expr_pupil_scale += (self.expr_pupil_target - self.expr_pupil_scale) * pupil_rate * dt_ms;
@@ -512,7 +507,10 @@ impl EyeState {
             WAKE_OPEN_SPEED
           } else if self.nodding {
             // Caught itself dozing, eyes snap open and it's half as sleepy
-            self.quiet_ticks -= (DROWSY_RAMP_TICKS / 2.0) as u32;
+            // Saturating, a sound or a mood during the doze may have zeroed it
+            self.quiet_ticks = self
+              .quiet_ticks
+              .saturating_sub((DROWSY_RAMP_TICKS / 2.0) as u32);
             NOD_OFF_OPEN_SPEED
           } else {
             // Sleepy lids drag themselves back up
@@ -550,8 +548,6 @@ impl EyeState {
   /// pupil targets. Targets are reset first, so callers always get a value even
   /// when no expression is playing
   fn apply_expression(&mut self, dt_ms: f32) {
-    use core::f32::consts::PI;
-
     // Defaults, sleepy lids droop and the pupil breathes
     self.expr_squint_target = self.drowsiness() * DROWSY_SQUINT;
     self.reflex *= LIGHT_REFLEX_DECAY;
@@ -559,7 +555,7 @@ impl EyeState {
     self.curious_ticks = self.curious_ticks.saturating_sub(1);
     self.expr_pupil_target = 1.0
       + PUPIL_BREATH * (self.phase * 0.21).sin()
-      + CURIOUS_PUPIL * (curious * core::f32::consts::PI).sin()
+      + CURIOUS_PUPIL * (curious * PI).sin()
       + DARK_DILATE * self.dark
       - LIGHT_REFLEX_SHRINK * self.reflex;
 
@@ -572,12 +568,12 @@ impl EyeState {
     match mode {
       Expression::EyeRoll => {
         let angle = progress * 2.0 * PI;
-        self.x = angle.sin() * 0.72;
-        self.y = -(1.0 - angle.cos()) / 2.0;
+        self.x += (angle.sin() * 0.72 - self.x) * 0.35;
+        self.y += (-(1.0 - angle.cos()) / 2.0 - self.y) * 0.35;
         self.expr_squint_target = (progress * PI).sin() * 0.70;
       }
       Expression::Startled => {
-        // Lerp toward target instead of direct assignment
+        // A shiver that dies down for the last third
         let fade = if progress > 0.65 {
           1.0 - (progress - 0.65) / 0.35
         } else {
@@ -592,7 +588,8 @@ impl EyeState {
       Expression::Suspicious => {
         // Quick snap to side, eye squints heavily, then slowly reveals
         let move_t = (progress / 0.08).min(1.0);
-        self.x = self.expr_param * move_t + (progress * 9.0).sin() * 0.025 * move_t;
+        let tx = self.expr_param * move_t + (progress * 9.0).sin() * 0.025 * move_t;
+        self.x += (tx - self.x) * 0.35;
         let squint = if progress < 0.15 {
           (progress / 0.15) * 0.75 // fast squint in
         } else {
@@ -641,16 +638,15 @@ impl EyeState {
 
   /// Big pupil, wide open and two hops like it can't sit still
   fn play_delight(&mut self, progress: f32) {
-    use core::f32::consts::PI;
     self.x -= self.x * 0.15;
-    self.y = -(progress * 2.0 * PI).sin().abs() * DELIGHT_HOP * (1.0 - progress);
+    let hop = -(progress * 2.0 * PI).sin().abs() * DELIGHT_HOP * (1.0 - progress);
+    self.y += (hop - self.y) * 0.35;
     self.expr_squint_target = 0.0;
     self.expr_pupil_target = 1.0 + DELIGHT_PUPIL * (progress * PI).sin().sqrt();
   }
 
   /// Spins round in circles that swell and fade, pupil wobbling along
   fn play_dizzy(&mut self, progress: f32) {
-    use core::f32::consts::PI;
     let swell = (progress * PI).sin();
     let angle = progress * DIZZY_TURNS * 2.0 * PI;
     let radius = DIZZY_RADIUS * swell;
@@ -916,6 +912,41 @@ mod tests {
       each_tick(&eye);
     }
     eye
+  }
+
+  #[test]
+  fn a_mood_glides_in_from_where_the_eye_was_looking() {
+    for (index, mode) in [
+      Expression::EyeRoll,
+      Expression::Suspicious,
+      Expression::Delight,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+      let mut eye = EyeState::new(9);
+      eye.x = 0.4;
+      eye.y = 0.2;
+      eye.trigger_expr(mode, 0.7);
+      eye.update(16.0);
+      assert!(
+        (eye.x - 0.4).abs() < 0.2 && (eye.y - 0.2).abs() < 0.2,
+        "mood #{index} jumped to ({}, {})",
+        eye.x,
+        eye.y
+      );
+    }
+  }
+
+  #[test]
+  fn a_sound_during_a_doze_does_not_wrap_the_quiet_counter() {
+    let mut eye = EyeState::new(10);
+    eye.nodding = true;
+    eye.waking = false;
+    eye.quiet_ticks = 0;
+    eye.blink_phase = super::BlinkPhase::Closed(0);
+    eye.update(16.0);
+    assert!(eye.drowsiness() < f32::EPSILON, "{}", eye.quiet_ticks);
   }
 
   #[test]

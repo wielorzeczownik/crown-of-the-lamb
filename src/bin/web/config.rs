@@ -1,5 +1,11 @@
 use core::sync::atomic::Ordering::Relaxed;
 
+use cotl::config::{
+  ANGRY_RARITY_CFG, BLINK_INTERVAL_CFG, DELIGHT_RARITY_CFG, DIZZY_RARITY_CFG, EYE_COLOR_BLUE,
+  EYE_COLOR_GREEN, EYE_COLOR_RED, EYEROLL_RARITY_CFG, PUPIL_HEIGHT_CFG, SIN_RARITY_CFG,
+  SOUND_THRESHOLD, STARTLED_RARITY_CFG, SUSPICIOUS_RARITY_CFG, WIGGLE_AMPLITUDE_CFG,
+  YAWN_RARITY_CFG,
+};
 use picoserve::{
   extract::Form,
   response::{IntoResponse, NoContent, StatusCode},
@@ -18,6 +24,7 @@ const EYE_GREEN_MAX: i32 = 63; // Rgb565 6-bit
 const EYE_BLUE_MAX: i32 = 31; // Rgb565 5-bit
 const SOUND_THRESHOLD_MIN: i32 = 10;
 const SOUND_THRESHOLD_MAX: i32 = 400;
+const RARITY_MAX: i32 = 100; // percent
 
 #[derive(serde::Deserialize)]
 pub struct ConfigQuery {
@@ -58,13 +65,6 @@ pub async fn get() -> impl IntoResponse {
     dizzy_rarity: u32,
   }
 
-  use cotl::config::{
-    ANGRY_RARITY_CFG, BLINK_INTERVAL_CFG, DELIGHT_RARITY_CFG, DIZZY_RARITY_CFG, EYE_COLOR_BLUE,
-    EYE_COLOR_GREEN, EYE_COLOR_RED, EYEROLL_RARITY_CFG, PUPIL_HEIGHT_CFG, SIN_RARITY_CFG,
-    SOUND_THRESHOLD, STARTLED_RARITY_CFG, SUSPICIOUS_RARITY_CFG, WIGGLE_AMPLITUDE_CFG,
-    YAWN_RARITY_CFG,
-  };
-
   let current = CurrentConfig {
     pupil_length: PUPIL_HEIGHT_CFG.load(Relaxed),
     wiggle_amp: WIGGLE_AMPLITUDE_CFG.load(Relaxed),
@@ -94,13 +94,6 @@ pub async fn get() -> impl IntoResponse {
 }
 
 pub async fn set(Form(query): Form<ConfigQuery>) -> impl IntoResponse {
-  use cotl::config::{
-    ANGRY_RARITY_CFG, BLINK_INTERVAL_CFG, DELIGHT_RARITY_CFG, DIZZY_RARITY_CFG, EYE_COLOR_BLUE,
-    EYE_COLOR_GREEN, EYE_COLOR_RED, EYEROLL_RARITY_CFG, PUPIL_HEIGHT_CFG, SIN_RARITY_CFG,
-    SOUND_THRESHOLD, STARTLED_RARITY_CFG, SUSPICIOUS_RARITY_CFG, WIGGLE_AMPLITUDE_CFG,
-    YAWN_RARITY_CFG,
-  };
-
   if let Some(value) = query.pupil_length {
     PUPIL_HEIGHT_CFG.store(value.clamp(PUPIL_HEIGHT_MIN, PUPIL_HEIGHT_MAX), Relaxed);
   }
@@ -129,28 +122,28 @@ pub async fn set(Form(query): Form<ConfigQuery>) -> impl IntoResponse {
     );
   }
   if let Some(value) = query.sin_rarity {
-    SIN_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    SIN_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.eyeroll_rarity {
-    EYEROLL_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    EYEROLL_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.startled_rarity {
-    STARTLED_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    STARTLED_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.suspicious_rarity {
-    SUSPICIOUS_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    SUSPICIOUS_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.angry_rarity {
-    ANGRY_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    ANGRY_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.yawn_rarity {
-    YAWN_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    YAWN_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.delight_rarity {
-    DELIGHT_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    DELIGHT_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
   if let Some(value) = query.dizzy_rarity {
-    DIZZY_RARITY_CFG.store(value.clamp(0, 100) as u32, Relaxed);
+    DIZZY_RARITY_CFG.store(value.clamp(0, RARITY_MAX) as u32, Relaxed);
   }
 
   cotl::storage::SAVE_SIGNAL.signal(());
@@ -160,11 +153,6 @@ pub async fn set(Form(query): Form<ConfigQuery>) -> impl IntoResponse {
 
 // Resets only the visual eye params
 pub async fn reset() -> impl IntoResponse {
-  use cotl::config::{
-    BLINK_INTERVAL_CFG, EYE_COLOR_BLUE, EYE_COLOR_GREEN, EYE_COLOR_RED, PUPIL_HEIGHT_CFG,
-    WIGGLE_AMPLITUDE_CFG,
-  };
-
   let defaults = cotl::storage::StoredConfig::default();
   PUPIL_HEIGHT_CFG.store(defaults.pupil_height, Relaxed);
   WIGGLE_AMPLITUDE_CFG.store(defaults.wiggle_amplitude, Relaxed);

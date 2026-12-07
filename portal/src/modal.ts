@@ -1,21 +1,23 @@
-const overlay = document.getElementById('modal-overlay')! as HTMLDivElement;
+const overlay = document.getElementById('modal-overlay') as HTMLDivElement;
 const messageElement = document.getElementById(
   'modal-message'
-)! as HTMLParagraphElement;
+) as HTMLParagraphElement;
 const confirmButton = document.getElementById(
   'modal-confirm'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 const cancelButton = document.getElementById(
   'modal-cancel'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 
-const FOCUSABLE = [cancelButton, confirmButton];
-
-export function isConfirmed(message: string): Promise<boolean> {
+export function isConfirmed(
+  message: string,
+  confirmLabel: string
+): Promise<boolean> {
   return new Promise((resolve) => {
     const previousFocus = document.activeElement as HTMLElement | null;
 
     messageElement.textContent = message;
+    confirmButton.textContent = confirmLabel;
     overlay.classList.add('active');
     cancelButton.focus();
 
@@ -47,22 +49,12 @@ export function isConfirmed(message: string): Promise<boolean> {
         return;
       }
 
+      // Tab only ever moves between the two buttons
       if (event.key !== 'Tab') return;
-
-      const index = FOCUSABLE.indexOf(
-        document.activeElement as HTMLButtonElement
-      );
-      if (event.shiftKey) {
-        if (index <= 0) {
-          event.preventDefault();
-          FOCUSABLE[FOCUSABLE.length - 1].focus();
-        }
-      } else {
-        if (index >= FOCUSABLE.length - 1) {
-          event.preventDefault();
-          cancelButton.focus();
-        }
-      }
+      event.preventDefault();
+      const next =
+        document.activeElement === cancelButton ? confirmButton : cancelButton;
+      next.focus();
     }
 
     confirmButton.addEventListener('click', onConfirm);

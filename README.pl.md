@@ -152,6 +152,8 @@ esptool.py --chip esp32 write_flash 0x0 crown-of-the-lamb.bin
 
 Potem kabel nie jest już potrzebny. Otwórz panel i wgraj `crown-of-the-lamb-ota.bin` w zakładce OTA.
 
+Obraz OTA jest podpisany i korona przełącza się tylko na obraz podpisany kluczem wydań. Nikt inny w jej sieci WiFi nie wgra własnego firmware'u. Wgrywanie po USB nie jest sprawdzane, więc kabel zawsze działa.
+
 ## Konfiguracja
 
 Po starcie korona wystawia własną sieć WiFi. Połącz się telefonem albo laptopem, a panel powinien otworzyć się sam. Jeśli nie, wejdź na `192.168.4.1`.
@@ -203,7 +205,7 @@ Potrzebujesz toolchaina Rust dla Xtensa (`esp`).
 ```bash
 # Jednorazowa konfiguracja toolchaina
 cargo install espup espflash
-espup install --targets esp32
+espup install --targets esp32 --toolchain-version 1.100.0.0
 source "$HOME/export-esp.sh"   # dodaj do profilu powłoki
 
 # Zbuduj, wgraj i otwórz monitor portu szeregowego
