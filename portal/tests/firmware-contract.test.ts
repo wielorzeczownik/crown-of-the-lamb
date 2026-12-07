@@ -111,7 +111,8 @@ describe('default config', () => {
   });
 });
 
-const RARITY_CLAMP = /^ +([A-Z]+)_RARITY_CFG\.store\(value\.clamp\(0, RARITY_MAX\)/;
+const RARITY_CLAMP =
+  /^ +([A-Z]+)_RARITY_CFG\.store\(value\.clamp\(0, RARITY_MAX\)/;
 
 describe('slider ranges', () => {
   const webConfig = firmwareSource('src/bin/web/config.rs');
