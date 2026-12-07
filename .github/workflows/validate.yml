@@ -17,7 +17,7 @@ env:
   # renovate: datasource=github-releases depName=esp-rs/rust-build extractVersion=^v(?<version>.+)$
   ESP_RUST_VERSION: 1.100.0.0
   # renovate: datasource=npm depName=prettier
-  PRETTIER_VERSION: 3.10.1
+  PRETTIER_VERSION: 3.10.2
 
 jobs:
   checks:
