@@ -205,7 +205,7 @@ You need the Xtensa `esp` Rust toolchain.
 ```bash
 # One-time toolchain setup
 cargo install espup espflash
-espup install --targets esp32 --toolchain-version 1.100.0.0
+espup install --targets esp32 --toolchain-version 1.97.0.0
 source "$HOME/export-esp.sh"   # add this to your shell profile
 
 # Build, flash and open the serial monitor
