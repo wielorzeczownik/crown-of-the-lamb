@@ -205,7 +205,7 @@ Potrzebujesz toolchaina Rust dla Xtensa (`esp`).
 ```bash
 # Jednorazowa konfiguracja toolchaina
 cargo install espup espflash
-espup install --targets esp32 --toolchain-version 1.100.0.0
+espup install --targets esp32 --toolchain-version 1.97.0.0
 source "$HOME/export-esp.sh"   # dodaj do profilu powłoki
 
 # Zbuduj, wgraj i otwórz monitor portu szeregowego

@@ -12,7 +12,7 @@ cd crown-of-the-lamb
 
 # once: the Xtensa Rust toolchain and the flashing tool
 cargo install espup espflash
-espup install --targets esp32 --toolchain-version 1.100.0.0
+espup install --targets esp32 --toolchain-version 1.97.0.0
 source "$HOME/export-esp.sh"   # worth adding to your shell profile
 
 # flash and monitor a connected board

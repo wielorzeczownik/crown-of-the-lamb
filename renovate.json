@@ -6,6 +6,11 @@
   },
   "packageRules": [
     {
+      "description": "esp 1.100.0.0 builds firmware that hangs at boot",
+      "matchPackageNames": ["esp-rs/rust-build"],
+      "allowedVersions": "!/^1\\.100\\.0\\.0$/"
+    },
+    {
       "matchSourceUrls": ["https://github.com/esp-rs/esp-hal"],
       "groupName": "esp-rs crates"
     },
