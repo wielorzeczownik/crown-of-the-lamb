@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.1](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.0...v3.1.1) - 2026-12-07
+
+### Bug Fixes
+
+- Pin esp toolchain back to 1.97, 1.100 firmware hangs at boot (#252) ([312c038](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/312c0385fd871f444be097139bc37d1efa7cbfef))
+
 ## [3.1.0](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.0.5...v3.1.0) - 2026-12-07
 
 ### Features
