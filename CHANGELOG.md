@@ -5,6 +5,49 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.0.5...v3.1.0) - 2026-12-07
+
+### Features
+
+- Sign OTA images, move to Rust 1.100 and tidy portal and firmware (#249) ([209143a](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/209143abe61a9e72112535f0d43d75eb5eab8054))
+
+### Documentation
+
+- Refresh portal screenshots and fit all tabs at full width (#250) ([ebef071](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/ebef07125636f669681fe6534825328d5dfef67a))
+- Link tech badges to their homepages ([eddc94e](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/eddc94e52ea3a96a26e16a8841a0a2b5cea97a28))
+- Move logo above title and tidy badges ([60d8774](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/60d8774bffd69e855832cb39322c7810448ce358))
+
+### CI/CD
+
+- Run label and assign on pull_request now that pull_request_target is blocked (#251) ([e996210](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/e9962107ed24ce46536ef3ae7773fd5a3ff2408b))
+- Update anchore/sbom-action action to v0.24.4 (#237) ([4e610b1](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/4e610b1963c066d6e82c067c48208cf1f6130e0f))
+- Update softprops/action-gh-release action to v3.0.5 (#239) ([1a799da](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/1a799dad2aeef4bcac50dab5f56d5bcb7e80d027))
+- Update dependency prettier to v3.10.2 (#238) ([e229831](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/e2298310d642b5650e6d85fc3ef8257555de0d30))
+- Update taiki-e/install-action action to v2.90.11 (#240) ([670d93b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/670d93ba49a948492079b16a5d17e85339d9ad87))
+- Update davidanson/markdownlint-cli2-action action to v25.1.0 (#245) ([b6e8799](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/b6e8799942b6e5693895c3cbe98ba9a305a87415))
+- Update dtolnay/rust-toolchain digest to 3900882 (#216) ([a77390b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/a77390be141bc77d4e5059c12a9b7aed99c3e6ab))
+- Update taiki-e/install-action action to v2.90.8 (#230) ([ebc612b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/ebc612ba5a7e70b7c1ae850c14204b6a6061b59a))
+
+### Dependencies
+
+- Lock file maintenance (#248) ([c76bd81](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/c76bd813384e2984f530f04b5e116eb620412a3c))
+- Update rust crate edge-dhcp to v0.8.1 (#236) ([bad50cc](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/bad50cc645353c32f6dda54150320e16c17f294d))
+- Update stylelint (#244) ([e3b3e10](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/e3b3e109294ad077ce29c9f240f4330d147cc6c3))
+- Update dependency eslint-config-prettier to v10.1.9 (#234) ([e46088b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/e46088b2862a03fef5b07815f9c19148cf11307f))
+- Update rust crate micromath to v2.2.0 (#243) ([c7739df](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/c7739df5b018452d567ed8096063bfbb402ed9ca))
+- Update dependency vite to v8.4.1 (#235) ([833ce0e](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/833ce0ebe6a96a8d37803bb7b05c5ab68a119970))
+- Update dependency eslint to v10.16.0 (#241) ([4dfaa67](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/4dfaa67003f099b159e52d40d4a55c5bd909214f))
+- Update rust crate picoserve to 0.21.0 (#246) ([dde5d4e](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/dde5d4edd90531afcf72c836f9a030b8c6abf38d))
+- Update dependency subset-font to v2.10.0 (#242) ([4efa505](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/4efa505d163c6026cf3c11255eb4c4e811ce7949))
+- Update dependency eslint-plugin-unicorn to v80 (#247) ([07687bf](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/07687bf929b1e3cfc958ec1c717d60ad28f3fc39))
+- Update rust crate esp-hal to v1.2.3 (#229) ([e2d6eb2](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/e2d6eb2e3c0bb88373cfd6abcbaf762ad382bb06))
+- Update dependency typescript-eslint to v8.74.0 (#231) ([4a87359](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/4a87359022a56ee52ceeafc68d654bee62b42483))
+- Update dependency eslint-plugin-sonarjs to v4.2.3 (#227) ([23ee678](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/23ee678161a7d93781770c6df96bc99384534266))
+- Update dependency vitest to v5.1.2 (#228) ([7a33b2c](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/7a33b2cb9d8516eadfc7532bcd5e2b95b4677860))
+- Update dependency vite to v8.4.0 (#232) ([957301c](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/957301c3f0dea84f732b653a15e92bc2f50ea1e2))
+- Update html-eslint monorepo to v0.69.0 (#233) ([2ddb3ff](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/2ddb3ffa3e03f5476e70561d06376b0190088777))
+- Update dependency @types/node to v26.6.11 (#226) ([70d9b06](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/70d9b06007d0523b3b3fb046f3b7fdbb09d80094))
+
 ## [3.0.5](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.0.4...v3.0.5) - 2026-11-23
 
 ### Bug Fixes
