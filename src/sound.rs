@@ -22,7 +22,7 @@ const DIRECTION_HOLD: u32 = 180;
 const DIRECTION_DIFF_PCT: i32 = 20;
 // Ignore the mics for 5 s after boot, power-up noise is not a cultist
 const STARTUP_GATE_FRAMES: u32 = 300;
-// Usable FFT bins: rfft_64 yields N/2 complex bins; bin 0 is DC and skipped
+// rfft_64 gives N/2 complex bins, bin 0 is DC and skipped
 const FFT_BINS: usize = FFT_BUFFER_SIZE / 2;
 // FFT magnitude to sine amplitude
 const FFT_AMPLITUDE_SCALE: f32 = 2.0 / FFT_BUFFER_SIZE as f32;
@@ -46,9 +46,8 @@ const ROT_FULL: u16 = 360;
 // Horizontal eye offset (0..1) when looking to a side
 const EYE_X_SIDE: f32 = 0.8;
 
-// Gesture hold times by rotation size, in ms. A bigger gesture has to be held
-// for longer, or the eye is interrupted mid-turn; checked at compile time so a
-// careless edit cannot ship it.
+// Gesture hold times by rotation size, in ms. A bigger turn needs longer or the
+// eye gets cut off mid-turn
 const HOLD_QUARTER_MS: u32 = 300;
 const HOLD_HALF_MS: u32 = 500;
 const HOLD_FULL_MS: u32 = 800;
@@ -82,9 +81,7 @@ impl SoundAnalyzer {
   }
 
   pub fn update(&mut self) {
-    if self.gate > 0 {
-      self.gate -= 1;
-    }
+    self.gate = self.gate.saturating_sub(1);
   }
 
   /// Amplitude of the strongest frequency
@@ -160,7 +157,7 @@ impl SoundState {
   }
 
   pub fn update_from_fft(&mut self, fft_direction: Direction, diff_pct: u16) {
-    // Hold timer: don't change direction until the previous reaction has played out
+    // Let the previous reaction play out first
     if self.hold_frames > 0 {
       self.hold_frames -= 1;
       return;
@@ -194,7 +191,7 @@ impl SoundState {
         ROT_HALF
       };
 
-      self.squint = self.rotation_degrees > 0 && self.rng.rand_u32().is_multiple_of(SQUINT_ODDS);
+      self.squint = self.rng.rand_u32().is_multiple_of(SQUINT_ODDS);
     }
   }
 

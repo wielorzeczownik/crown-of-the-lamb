@@ -12,12 +12,22 @@ cd crown-of-the-lamb
 
 # once: the Xtensa Rust toolchain and the flashing tool
 cargo install espup espflash
-espup install --targets esp32
+espup install --targets esp32 --toolchain-version 1.100.0.0
 source "$HOME/export-esp.sh"   # worth adding to your shell profile
 
 # flash and monitor a connected board
 cargo run --release
 ```
+
+The crown only accepts an OTA image signed with the key in `keys/ota-signing.pub`. To flash your own build over WiFi, make a key pair once and build with its public half, then sign the image:
+
+```bash
+scripts/ota-keygen.sh   # private key goes to ~/.config/crown-of-the-lamb/
+espflash save-image --chip esp32 target/xtensa-esp32-none-elf/release/crown-of-the-lamb app.bin
+scripts/sign-ota.sh app.bin ~/.config/crown-of-the-lamb/ota-signing.pem app-signed.bin
+```
+
+A crown built with your key only takes images you sign. Releases are signed in CI with the `OTA_SIGNING_KEY` secret.
 
 The captive-portal web UI is a separate npm package in `portal/`:
 

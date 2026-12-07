@@ -1,6 +1,7 @@
 import type { EyeConfig } from '@/types';
 
-export const config: EyeConfig = {
+// Same as the firmware defaults, the contract test checks it
+export const DEFAULT_CONFIG: Readonly<EyeConfig> = {
   pupil_length: 70,
   wiggle_amp: 140,
   blink_interval: 180,
@@ -17,3 +18,6 @@ export const config: EyeConfig = {
   delight_rarity: 40,
   dizzy_rarity: 50,
 };
+
+// What the sliders show and the preview draws
+export const config: EyeConfig = { ...DEFAULT_CONFIG };

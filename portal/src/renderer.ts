@@ -6,7 +6,7 @@ const RGB888_MAX = 255;
 
 // Display
 const DISPLAY_SIZE = 240;
-const DISPLAY_CENTER = DISPLAY_SIZE / 2; // 120
+const DISPLAY_CENTER = DISPLAY_SIZE / 2;
 
 // Pupil geometry
 const PUPIL_HALF_WIDTH = 12;
@@ -19,8 +19,7 @@ const EYE_MOVE_Y = 20;
 const HIGHLIGHT_OFFSET_X = 22;
 const HIGHLIGHT_OFFSET_Y = -26;
 
-// Gradient normalisation
-const DISPLAY_RADIUS_SQ = DISPLAY_CENTER * DISPLAY_CENTER; // 14 400
+const DISPLAY_RADIUS_SQ = DISPLAY_CENTER * DISPLAY_CENTER;
 
 // Highlight spot colour
 const HIGHLIGHT_R = RGB888_MAX;
@@ -30,6 +29,8 @@ const HIGHLIGHT_B = Math.round((22 / RGB565_MAX_B) * RGB888_MAX);
 const HIGHLIGHT_WEIGHT_X = 3;
 const HIGHLIGHT_WEIGHT_Y = 8;
 const HIGHLIGHT_THRESHOLD = 150;
+// The second wiggle harmonic is half as strong as the first
+const SECOND_HARMONIC_WEIGHT = 0.5;
 
 // Expression web codes
 export enum Expression {
@@ -90,7 +91,6 @@ function computeRowState(
       : 0;
 
   // Each edge wiggles as a sum of two hand-tuned sine harmonics
-  const SECOND_HARMONIC_WEIGHT = 0.5;
   const wiggleLeft =
     Math.sin(state.phase * 0.73 + row * 0.14) * state.wiggleAmplitude +
     Math.sin(state.phase * 2.1 + row * 0.31) *
@@ -115,38 +115,30 @@ function computeRowState(
   };
 }
 
+// Same falloff as the firmware (display.rs), in Rgb565 units truncated like
+// its `as u8`, so the preview edge matches the real panel
+const GRADIENT_FALLOFF_RB = 0.46;
+const GRADIENT_FALLOFF_G = 0.8;
+
 function applyGradient(
   pixels: Uint8ClampedArray,
   index: number,
   col: number,
   gradientDY2: number,
-  redFull: number,
-  greenFull: number,
-  blueFull: number
+  state: EyeRenderState
 ): void {
   const gradientDX = col - DISPLAY_CENTER;
-  const tLinear = Math.min(
+  const norm = Math.min(
     (gradientDX * gradientDX + gradientDY2) / DISPLAY_RADIUS_SQ,
     1
   );
+  const red = Math.trunc(state.eyeRed * (1 - GRADIENT_FALLOFF_RB * norm));
+  const green = Math.trunc(state.eyeGreen * (1 - GRADIENT_FALLOFF_G * norm));
+  const blue = Math.trunc(state.eyeBlue * (1 - GRADIENT_FALLOFF_RB * norm));
 
-  // Radius (normalised 0..1) where the two-segment falloff curve bends
-  const GRADIENT_BREAK = 0.4;
-  const innerT = tLinear / GRADIENT_BREAK;
-  const outerT = (tLinear - GRADIENT_BREAK) / (1 - GRADIENT_BREAK);
-
-  // R/B channel
-  const factorRB =
-    tLinear < GRADIENT_BREAK ? 1 - 0.45 * innerT : 0.55 - 0.5 * outerT;
-
-  // G channel falls off faster for a warmer atmospheric look
-  const factorG =
-    tLinear < GRADIENT_BREAK ? 1 - 0.72 * innerT : 0.28 - 0.26 * outerT;
-
-  pixels[index] = Math.round(redFull * factorRB);
-  pixels[index + 1] = Math.round(greenFull * factorG);
-  pixels[index + 2] = Math.round(blueFull * factorRB);
-  pixels[index + 3] = RGB888_MAX;
+  pixels[index] = Math.round((red / RGB565_MAX_R) * RGB888_MAX);
+  pixels[index + 1] = Math.round((green / RGB565_MAX_G) * RGB888_MAX);
+  pixels[index + 2] = Math.round((blue / RGB565_MAX_B) * RGB888_MAX);
 }
 
 function writePixelColor(
@@ -156,9 +148,7 @@ function writePixelColor(
   relativeX: number,
   rowState: RowState,
   highlightX: number,
-  redFull: number,
-  greenFull: number,
-  blueFull: number
+  state: EyeRenderState
 ): void {
   if (isInPupil(relativeX, rowState)) {
     return;
@@ -176,15 +166,7 @@ function writePixelColor(
     return;
   }
 
-  applyGradient(
-    pixels,
-    pixelIndex,
-    col,
-    rowState.gradientDY2,
-    redFull,
-    greenFull,
-    blueFull
-  );
+  applyGradient(pixels, pixelIndex, col, rowState.gradientDY2, state);
 }
 
 function renderRow(
@@ -193,9 +175,7 @@ function renderRow(
   rowState: RowState,
   centerX: number,
   highlightX: number,
-  redFull: number,
-  greenFull: number,
-  blueFull: number
+  state: EyeRenderState
 ): void {
   for (let col = 0; col < DISPLAY_SIZE; col++) {
     const pixelIndex = (row * DISPLAY_SIZE + col) * 4;
@@ -209,9 +189,7 @@ function renderRow(
         col - centerX,
         rowState,
         highlightX,
-        redFull,
-        greenFull,
-        blueFull
+        state
       );
     }
   }
@@ -224,11 +202,6 @@ export function renderEye(
   const centerX = Math.round(DISPLAY_CENTER + state.eyeX * EYE_MOVE_X);
   const centerY = Math.round(DISPLAY_CENTER + state.eyeY * EYE_MOVE_Y);
   const openHalfHeight = Math.round(DISPLAY_CENTER * state.blink);
-
-  // Convert Rgb565 component ranges to 0-255 for canvas
-  const redFull = Math.round((state.eyeRed / RGB565_MAX_R) * RGB888_MAX);
-  const greenFull = Math.round((state.eyeGreen / RGB565_MAX_G) * RGB888_MAX);
-  const blueFull = Math.round((state.eyeBlue / RGB565_MAX_B) * RGB888_MAX);
 
   const highlightX = centerX + HIGHLIGHT_OFFSET_X;
   const highlightY = centerY + HIGHLIGHT_OFFSET_Y;
@@ -245,16 +218,7 @@ export function renderEye(
       highlightY
     );
 
-    renderRow(
-      pixels,
-      row,
-      rowState,
-      centerX,
-      highlightX,
-      redFull,
-      greenFull,
-      blueFull
-    );
+    renderRow(pixels, row, rowState, centerX, highlightX, state);
   }
 
   context.putImageData(imageData, 0, 0);

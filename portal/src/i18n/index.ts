@@ -72,7 +72,6 @@ const textBindings: TextBinding[] = [
   { elementId: 'card-title-ota-upload', key: 'otaBtnUpload' },
   { elementId: 'label-ota-file', key: 'otaUploadLabel' },
   { elementId: 'ota-upload', key: 'otaBtnUpload' },
-  { elementId: 'modal-confirm', key: 'modalConfirm' },
   { elementId: 'modal-cancel', key: 'modalCancel' },
 ];
 
@@ -89,7 +88,7 @@ function detectLocale(): LocaleCode {
 const localeState = { current: detectLocale() };
 
 export function translate(key: keyof Translations): string {
-  return SUPPORTED[localeState.current][key] ?? SUPPORTED.en[key];
+  return SUPPORTED[localeState.current][key];
 }
 
 export function getLocale(): LocaleCode {

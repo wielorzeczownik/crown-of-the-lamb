@@ -2,12 +2,11 @@
 name = "crown-of-the-lamb"
 version = "3.0.5"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.100"
 description = "ESP32 firmware in Rust for an animatronic COTL prop: GC9A01 round display, dual-mic FFT direction detection, WiFi AP + captive portal config UI"
 license = "MIT"
 authors = ["wielorzeczownik"]
 repository = "https://github.com/wielorzeczownik/crown-of-the-lamb"
-homepage = "https://github.com/wielorzeczownik/crown-of-the-lamb"
 readme = "README.md"
 publish = false
 keywords = ["esp32", "embedded", "no_std", "embassy", "animatronic", "crown-of-the-lamb", "captive-portal", "wifi", "fft"]
@@ -35,6 +34,10 @@ heapless           = { version = "0.9.3", features = ["serde"] }
 micromath = "2.1.0"
 microfft  = "0.6.0"
 oorandom  = "11.1.5"
+
+# OTA image signature check
+ed25519-compact = { version = "2.6.1", default-features = false, features = ["opt_size"] }
+sha2            = { version = "0.11.1", default-features = false }
 
 # Anything that needs the Xtensa target to build or link
 [target.'cfg(target_arch = "xtensa")'.dependencies]

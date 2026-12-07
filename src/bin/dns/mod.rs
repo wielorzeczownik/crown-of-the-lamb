@@ -18,7 +18,7 @@ pub async fn dns_task(stack: Stack<'static>) -> ! {
   let mut rx_meta = [PacketMetadata::EMPTY; PACKET_META_SLOTS];
   let mut rx_buf = [0u8; DNS_QUERY_BUF_SIZE];
   let mut tx_meta = [PacketMetadata::EMPTY; PACKET_META_SLOTS];
-  let mut tx_buf = [0u8; DNS_QUERY_BUF_SIZE];
+  let mut tx_buf = [0u8; DNS_RESPONSE_BUF_SIZE];
   let mut socket = UdpSocket::new(stack, &mut rx_meta, &mut rx_buf, &mut tx_meta, &mut tx_buf);
   socket.bind(DNS_PORT).unwrap();
 

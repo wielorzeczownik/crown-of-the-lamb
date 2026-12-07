@@ -13,17 +13,24 @@ pub struct WifiQuery {
 pub async fn set(Form(query): Form<WifiQuery>) -> impl IntoResponse {
   let mut stored = cotl::storage::StoredConfig::load().await;
   if let Some(new_ssid) = query.ssid {
-    stored.ssid = new_ssid.as_str().try_into().unwrap_or_default();
+    // An empty or overlong name would bring the AP up unreachable
+    match new_ssid.trim().try_into() {
+      Ok(ssid) if !new_ssid.trim().is_empty() => stored.ssid = ssid,
+      _ => return (StatusCode::BAD_REQUEST, "invalid ssid"),
+    }
   }
-  stored.save().await;
-  cotl::control::RESTART_REQUESTED.store(true, Relaxed);
-  (StatusCode::OK, "restarting")
+  restart_with(stored).await
 }
 
 pub async fn reset() -> impl IntoResponse {
   let mut stored = cotl::storage::StoredConfig::load().await;
-  let defaults = cotl::storage::StoredConfig::default();
-  stored.ssid = defaults.ssid;
+  stored.ssid = cotl::storage::StoredConfig::default().ssid;
+  restart_with(stored).await
+}
+
+/// Saves along with any eye tweak still waiting on the debounced save
+async fn restart_with(mut stored: cotl::storage::StoredConfig) -> (StatusCode, &'static str) {
+  cotl::config::capture_into(&mut stored);
   stored.save().await;
   cotl::control::RESTART_REQUESTED.store(true, Relaxed);
   (StatusCode::OK, "restarting")

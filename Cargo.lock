@@ -194,6 +194,7 @@ name = "crown-of-the-lamb"
 version = "3.0.5"
 dependencies = [
  "defmt",
+ "ed25519-compact",
  "edge-dhcp",
  "embassy-executor",
  "embassy-net",
@@ -222,6 +223,7 @@ dependencies = [
  "sequential-storage",
  "serde",
  "serde-json-core",
+ "sha2",
  "simple-dns",
  "static_cell",
 ]
@@ -438,6 +440,12 @@ checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
 dependencies = [
  "litrs",
 ]
+
+[[package]]
+name = "ed25519-compact"
+version = "2.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9547879431a90e352a35863a54416d92898a787b9af09e6ae2e09a96bd78be80"
 
 [[package]]
 name = "edge-dhcp"

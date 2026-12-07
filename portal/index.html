@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
       name="viewport"
     />
     <title>Crown of the Lamb</title>
@@ -24,69 +24,71 @@
   </head>
   <body>
     <div class="tabs-wrap">
-      <nav class="tabs" role="tablist">
-        <button
-          id="tab-button-eye"
-          class="tab-button active"
-          aria-controls="panel-eye"
-          aria-selected="true"
-          data-tab="eye"
-          role="tab"
-        >
-          Eye
-        </button>
-        <button
-          id="tab-button-expression"
-          class="tab-button"
-          aria-controls="panel-expression"
-          aria-selected="false"
-          data-tab="expression"
-          role="tab"
-        >
-          Mimicry
-        </button>
-        <button
-          id="tab-button-sound"
-          class="tab-button"
-          aria-controls="panel-sound"
-          aria-selected="false"
-          data-tab="sound"
-          role="tab"
-        >
-          Sound
-        </button>
-        <button
-          id="tab-button-network"
-          class="tab-button"
-          aria-controls="panel-network"
-          aria-selected="false"
-          data-tab="network"
-          role="tab"
-        >
-          WiFi
-        </button>
-        <button
-          id="tab-button-ota"
-          class="tab-button"
-          aria-controls="panel-ota"
-          aria-selected="false"
-          data-tab="ota"
-          role="tab"
-        >
-          OTA
-        </button>
-        <div class="tab-button">
-          <select
-            id="locale-select"
-            class="locale-select"
-            aria-label="Language"
-            name="locale"
+      <nav class="tabs">
+        <div class="tabs__list" role="tablist">
+          <button
+            id="tab-button-eye"
+            class="tab-button active"
+            aria-controls="panel-eye"
+            aria-selected="true"
+            data-tab="eye"
+            role="tab"
           >
-            <option value="pl">PL</option>
-            <option value="en">EN</option>
-          </select>
+            Eye
+          </button>
+          <button
+            id="tab-button-expression"
+            class="tab-button"
+            aria-controls="panel-expression"
+            aria-selected="false"
+            data-tab="expression"
+            role="tab"
+          >
+            Mimicry
+          </button>
+          <button
+            id="tab-button-sound"
+            class="tab-button"
+            aria-controls="panel-sound"
+            aria-selected="false"
+            data-tab="sound"
+            role="tab"
+          >
+            Sound
+          </button>
+          <button
+            id="tab-button-network"
+            class="tab-button"
+            aria-controls="panel-network"
+            aria-selected="false"
+            data-tab="network"
+            role="tab"
+          >
+            WiFi
+          </button>
+          <button
+            id="tab-button-ota"
+            class="tab-button"
+            aria-controls="panel-ota"
+            aria-selected="false"
+            data-tab="ota"
+            role="tab"
+          >
+            OTA
+          </button>
         </div>
       </nav>
+      <div class="tabs__locale">
+        <select
+          id="locale-select"
+          class="locale-select"
+          aria-label="Language"
+          name="locale"
+        >
+          <option value="pl">PL</option>
+          <option value="en">EN</option>
+        </select>
+      </div>
     </div>
 
     <main class="panels">
@@ -474,30 +476,18 @@
           </div>
           <div class="card__row">
             <span id="label-ota-current" class="card__label">Installed</span>
-            <span style="flex: 1"></span>
             <span id="ota-current-version" class="card__value">-</span>
           </div>
           <div class="card__row">
             <span id="label-ota-status" class="card__label">GitHub</span>
-            <span style="flex: 1"></span>
-            <span
-              id="ota-github-status"
-              class="card__value"
-              style="font-size: 0.75rem"
-            >
+            <span id="ota-github-status" class="card__value card__value--note">
               -
             </span>
           </div>
-          <div id="ota-download-wrap" hidden>
+          <div id="ota-download-wrap" class="card__download" hidden>
             <a
               id="ota-download-link"
               class="button button--outline"
-              style="
-                display: block;
-                text-align: center;
-                margin-top: 0.4rem;
-                text-decoration: none;
-              "
               rel="noopener"
               target="_blank"
             ></a>
@@ -535,15 +525,15 @@
               Firmware file (.bin)
             </span>
             <span id="ota-file-name" class="file-drop__name"></span>
+            <input
+              id="ota-file"
+              type="file"
+              class="file-drop__input"
+              accept=".bin"
+            />
           </label>
-          <input id="ota-file" type="file" accept=".bin" hidden />
-          <div id="ota-progress-wrap" style="padding: 0.4rem 0" hidden>
-            <progress
-              id="ota-progress"
-              style="width: 100%; height: 6px"
-              max="100"
-              value="0"
-            ></progress>
+          <div id="ota-progress-wrap" class="card__progress" hidden>
+            <progress id="ota-progress" max="100" value="0"></progress>
           </div>
         </div>
 

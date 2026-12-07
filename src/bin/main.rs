@@ -1,7 +1,6 @@
 #![no_std]
 #![no_main]
 #![recursion_limit = "512"]
-#![allow(clippy::large_stack_frames)]
 
 extern crate alloc;
 
@@ -81,6 +80,7 @@ static WEB_RX_BUF_0: StaticCell<[u8; WEB_RX_BUF_SIZE]> = StaticCell::new();
 static WEB_RX_BUF_1: StaticCell<[u8; WEB_RX_BUF_SIZE]> = StaticCell::new();
 static WEB_TX_BUF_0: StaticCell<[u8; WEB_BUF_SIZE]> = StaticCell::new();
 static WEB_TX_BUF_1: StaticCell<[u8; WEB_BUF_SIZE]> = StaticCell::new();
+
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
   esp_println::println!("PANIC: {}", info);
@@ -262,7 +262,6 @@ async fn main(spawner: Spawner) -> ! {
   let (_wifi_ctrl, stack, net_runner) = setup_network(peripherals.WIFI, stored.ssid.as_str());
   defmt::info!("wifi: AP up ssid={}", stored.ssid.as_str());
 
-  // Spawn background tasks
   spawn_tasks(spawner, stack, net_runner);
   // AP and portal are up, so this image can receive the next OTA
   ota::confirm_boot().await;
@@ -290,18 +289,21 @@ async fn main(spawner: Spawner) -> ! {
       } else {
         0.0
       };
-      eye.trigger_expr(expr, param);
+      // Swapping the pupil for the Sin is hidden behind a blink
+      if matches!(expr, Expression::Sin | Expression::Normal) {
+        eye.queue_expr(expr, param);
+      } else {
+        eye.trigger_expr(expr, param);
+      }
     }
 
     if control::RESTART_REQUESTED.load(Relaxed) {
       defmt::warn!("system: restart requested");
-      // Short delay lets the HTTP response reach the browser before reset
       Timer::after(Duration::from_millis(RESTART_DELAY_MS)).await;
       storage::software_reset();
     }
 
     let now = Instant::now();
-    // Clamp to skip huge jumps after stalls
     pending_ms += (now.duration_since(last_frame_instant).as_micros() as f32 / MICROS_PER_MS)
       .min(MAX_FRAME_DT_MS);
     last_frame_instant = now;

@@ -1,5 +1,5 @@
 #[cfg(target_arch = "xtensa")]
-use core::ops::Range;
+use core::{future::ready, ops::Range};
 
 #[cfg(target_arch = "xtensa")]
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, mutex::Mutex, signal::Signal};
@@ -60,7 +60,8 @@ pub(crate) async fn with_flash<R>(op: impl FnOnce(&mut FlashStorage<'static>) ->
   op(guard.as_mut().expect("storage::init() was not called"))
 }
 
-// Wraps blocking FlashStorage as async NorFlash for sequential-storage
+// Blocking FlashStorage dressed up as async for sequential-storage, the futures
+// are ready at once
 #[cfg(target_arch = "xtensa")]
 struct BlockingFlash<'a>(&'a mut FlashStorage<'static>);
 
@@ -73,8 +74,12 @@ impl ErrorType for BlockingFlash<'_> {
 impl ReadNorFlash for BlockingFlash<'_> {
   const READ_SIZE: usize = <FlashStorage<'static> as SyncReadNorFlash>::READ_SIZE;
 
-  async fn read(&mut self, offset: u32, bytes: &mut [u8]) -> Result<(), Self::Error> {
-    SyncReadNorFlash::read(self.0, offset, bytes)
+  fn read(
+    &mut self,
+    offset: u32,
+    bytes: &mut [u8],
+  ) -> impl Future<Output = Result<(), Self::Error>> {
+    ready(SyncReadNorFlash::read(self.0, offset, bytes))
   }
 
   fn capacity(&self) -> usize {
@@ -87,12 +92,12 @@ impl NorFlash for BlockingFlash<'_> {
   const WRITE_SIZE: usize = <FlashStorage<'static> as SyncNorFlash>::WRITE_SIZE;
   const ERASE_SIZE: usize = <FlashStorage<'static> as SyncNorFlash>::ERASE_SIZE;
 
-  async fn erase(&mut self, from: u32, to: u32) -> Result<(), Self::Error> {
-    SyncNorFlash::erase(self.0, from, to)
+  fn erase(&mut self, from: u32, to: u32) -> impl Future<Output = Result<(), Self::Error>> {
+    ready(SyncNorFlash::erase(self.0, from, to))
   }
 
-  async fn write(&mut self, offset: u32, bytes: &[u8]) -> Result<(), Self::Error> {
-    SyncNorFlash::write(self.0, offset, bytes)
+  fn write(&mut self, offset: u32, bytes: &[u8]) -> impl Future<Output = Result<(), Self::Error>> {
+    ready(SyncNorFlash::write(self.0, offset, bytes))
   }
 }
 

@@ -1,6 +1,9 @@
 use core::sync::atomic::Ordering::Relaxed;
 
-use cotl::ota::{self, ESP_IMAGE_MAGIC, FLASH_BLANK_BYTE, FLASH_SECTOR_SIZE};
+use cotl::{
+  ota::{self, ESP_IMAGE_MAGIC, FLASH_BLANK_BYTE, FLASH_SECTOR_SIZE},
+  signature::{ImageHasher, SIGNATURE_LEN},
+};
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, mutex::Mutex};
 use embassy_time::Duration;
 use picoserve::{
@@ -88,8 +91,9 @@ async fn upload<R: Read>(connection: &mut RequestBodyConnection<'_, R>) -> Statu
   let Some((base_offset, max_size)) = ota::target().await else {
     return StatusCode::INTERNAL_SERVER_ERROR;
   };
+  // The image, then its signature trailer
   let total = connection.content_length();
-  if total == 0 || total > max_size as usize {
+  if total <= SIGNATURE_LEN || total - SIGNATURE_LEN > max_size as usize {
     return StatusCode::BAD_REQUEST;
   }
 
@@ -97,21 +101,28 @@ async fn upload<R: Read>(connection: &mut RequestBodyConnection<'_, R>) -> Statu
   let timeout = Duration::from_secs(OTA_TIMEOUT_BASE_SECS + total as u64 / OTA_MIN_BYTES_PER_SEC);
   let mut reader = connection.body().reader().with_different_timeout(timeout);
 
-  if stream_firmware(&mut reader, &mut sector, base_offset, total).await && ota::commit().await {
-    StatusCode::OK
-  } else {
+  let image_len = total - SIGNATURE_LEN;
+  let status = match stream_firmware(&mut reader, &mut sector, base_offset, image_len).await {
+    // The new slot only becomes bootable once the signature checks out
+    Ok(()) if ota::commit().await => StatusCode::OK,
+    Ok(()) => StatusCode::INTERNAL_SERVER_ERROR,
+    Err(status) => status,
+  };
+  if status != StatusCode::OK {
     defmt::error!("ota: failed");
-    StatusCode::INTERNAL_SERVER_ERROR
   }
+  status
 }
 
+/// Writes the image into the spare slot and checks its signature trailer
 async fn stream_firmware<R: Read>(
   reader: &mut R,
   sector: &mut [u8; FLASH_SECTOR_SIZE],
   base_offset: u32,
   total: usize,
-) -> bool {
+) -> Result<(), StatusCode> {
   defmt::info!("ota: start bytes={} offset={=u32:#x}", total, base_offset);
+  let mut hasher = ImageHasher::default();
 
   let mut rx: usize = 0; // bytes received and written so far
   while rx < total {
@@ -119,18 +130,29 @@ async fn stream_firmware<R: Read>(
     sector.fill(FLASH_BLANK_BYTE); // tail of the last sector stays blank as padding
     if reader.read_exact(&mut sector[..want]).await.is_err() {
       defmt::warn!("ota: connection lost at {} of {} bytes", rx, total);
-      return false;
+      return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     if rx == 0 && sector[0] != ESP_IMAGE_MAGIC {
       defmt::warn!("ota: bad image magic {=u8:#x}", sector[0]);
-      return false;
+      return Err(StatusCode::BAD_REQUEST);
     }
+    hasher.update(&sector[..want]);
     let abs = base_offset + rx as u32;
     if !ota::write_sector(abs, sector).await {
       defmt::error!("ota: flash write failed offset={=u32:#x}", abs);
-      return false;
+      return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     rx += want;
   }
-  true
+
+  let mut signature = [0u8; SIGNATURE_LEN];
+  if reader.read_exact(&mut signature).await.is_err() {
+    defmt::warn!("ota: connection lost before the signature");
+    return Err(StatusCode::INTERNAL_SERVER_ERROR);
+  }
+  if !hasher.verify(&signature) {
+    defmt::warn!("ota: image is not signed with the release key");
+    return Err(StatusCode::FORBIDDEN);
+  }
+  Ok(())
 }

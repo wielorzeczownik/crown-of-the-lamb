@@ -1,13 +1,13 @@
 import * as api from '@/api';
 import { hexToRgb565, rgb565ToHex } from '@/color';
-import { createEyeConfigSaver } from '@/eye-config';
+import { scheduleEyeSave } from '@/eye-config';
 import type { LocaleCode } from '@/i18n';
 import { applyTranslations, getLocale, setLocale, translate } from '@/i18n';
 import { isConfirmed } from '@/modal';
 import { initOta } from '@/ota';
 import { initPreview } from '@/preview';
 import { Expression } from '@/renderer';
-import { config } from '@/state';
+import { config, DEFAULT_CONFIG } from '@/state';
 import { initSync } from '@/sync';
 import { showToast } from '@/toast';
 import type { EyeConfig } from '@/types';
@@ -15,51 +15,33 @@ import { saveWifi } from '@/wifi';
 
 // DOM references
 
-const tabButtonEye = document.getElementById(
-  'tab-button-eye'
-) as HTMLButtonElement;
-const tabButtonExpression = document.getElementById(
-  'tab-button-expression'
-) as HTMLButtonElement;
-const tabButtonSound = document.getElementById(
-  'tab-button-sound'
-) as HTMLButtonElement;
-const tabButtonNetwork = document.getElementById(
-  'tab-button-network'
-) as HTMLButtonElement;
-const tabButtonOta = document.getElementById(
-  'tab-button-ota'
-) as HTMLButtonElement;
-const panelEye = document.getElementById('panel-eye')!;
-const panelExpression = document.getElementById('panel-expression')!;
-const panelSound = document.getElementById('panel-sound')!;
-const panelNetwork = document.getElementById('panel-network')!;
-const panelOta = document.getElementById('panel-ota')!;
+const tabButtons = [
+  ...document.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+];
+const tabPanels = [...document.querySelectorAll('[role="tabpanel"]')];
 const previewCanvas = document.getElementById(
   'eye-preview'
 ) as HTMLCanvasElement;
 const eyeColorInput = document.getElementById('eye-color') as HTMLInputElement;
 const wifiSaveButton = document.getElementById(
   'wifi-save'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 const wifiSsidInput = document.getElementById('wifi-ssid') as HTMLInputElement;
 const localeSelect = document.getElementById(
   'locale-select'
 ) as HTMLSelectElement;
 const configResetButton = document.getElementById(
   'config-reset'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 const wifiResetButton = document.getElementById(
   'wifi-reset'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 const expressionResetButton = document.getElementById(
   'expression-reset'
-)! as HTMLButtonElement;
+) as HTMLButtonElement;
 const soundResetButton = document.getElementById(
   'sound-reset'
-)! as HTMLButtonElement;
-
-// Types
+) as HTMLButtonElement;
 
 type NumericEyeConfigKey = {
   [K in keyof EyeConfig]: EyeConfig[K] extends number ? K : never;
@@ -79,12 +61,30 @@ type ResolvedSlider = SliderDefine & {
 
 // Sliders
 
-// Reflect a range input value as a CSS
+// Mirror a range input value into its --fill CSS variable
 function syncFill(input: HTMLInputElement): void {
   const min = Number(input.min) || 0;
   const max = Number(input.max) || 100;
   const pct = ((Number(input.value) - min) / (max - min)) * 100;
   input.style.setProperty('--fill', `${pct}%`);
+}
+
+function setSlider(slider: ResolvedSlider, value: number): void {
+  config[slider.configKey] = value;
+  slider.inputElement.value = String(value);
+  slider.displayElement.textContent = String(value) + (slider.suffix ?? '');
+  syncFill(slider.inputElement);
+}
+
+function applyConfig(loaded: EyeConfig): void {
+  Object.assign(config, loaded);
+  for (const slider of resolvedSliders)
+    setSlider(slider, loaded[slider.configKey]);
+  eyeColorInput.value = rgb565ToHex(
+    loaded.eye_red,
+    loaded.eye_green,
+    loaded.eye_blue
+  );
 }
 
 // Eye + Sound sliders
@@ -169,57 +169,29 @@ const resolvedSliders: ResolvedSlider[] = allSliders.map((slider) => ({
   displayElement: document.getElementById(slider.displayId)!,
 }));
 
-const resolvedRaritySliders = resolvedSliders.filter((slider) =>
-  raritySliders.some((rarity) => rarity.configKey === slider.configKey)
-);
-
 // Tab navigation
 
-const allTabButtons: HTMLButtonElement[] = [
-  tabButtonEye,
-  tabButtonExpression,
-  tabButtonSound,
-  tabButtonNetwork,
-  tabButtonOta,
-];
-const allTabPanels: HTMLElement[] = [
-  panelEye,
-  panelExpression,
-  panelSound,
-  panelNetwork,
-  panelOta,
-];
-
-const { scheduleEyeSave } = createEyeConfigSaver(eyeColorInput);
-
-const tabState = { activeIndex: 0 };
-
-for (const [index, button] of allTabButtons.entries()) {
+for (const button of tabButtons) {
   button.addEventListener('click', () => {
-    const direction = index > tabState.activeIndex ? 'right' : 'left';
-    tabState.activeIndex = index;
-
-    for (const button_ of allTabButtons) {
-      button_.classList.remove('active');
-      button_.setAttribute('aria-selected', 'false');
+    for (const other of tabButtons) {
+      other.classList.remove('active');
+      other.setAttribute('aria-selected', 'false');
     }
 
-    for (const panel of allTabPanels) {
-      panel.classList.remove('active');
-      delete panel.dataset.dir;
-    }
+    for (const panel of tabPanels) panel.classList.remove('active');
 
     button.classList.add('active');
     button.setAttribute('aria-selected', 'true');
     button.scrollIntoView({
-      behavior: 'smooth',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
       block: 'nearest',
       inline: 'nearest',
     });
     const targetPanel = document.getElementById(
       `panel-${button.dataset.tab!}`
     )!;
-    targetPanel.dataset.dir = direction;
     targetPanel.classList.add('active');
 
     if (button.dataset.tab === 'ota') initOta();
@@ -253,111 +225,85 @@ wifiSaveButton.addEventListener('click', () => {
   void saveWifi(wifiSsidInput);
 });
 
-// Resets (config / wifi / expression / sound)
+// Resets
 
-// Default rarity values matching Rust constants
-const RARITY_DEFAULTS: Record<string, number> = {
-  eyeroll_rarity: 15,
-  startled_rarity: 35,
-  suspicious_rarity: 28,
-  angry_rarity: 55,
-  yawn_rarity: 20,
-  delight_rarity: 40,
-  dizzy_rarity: 50,
-  sin_rarity: 1,
-};
-
-async function handleConfigReset(): Promise<void> {
-  if (!(await isConfirmed(translate('modalConfigResetMsg')))) return;
+// Asks first, then reports how the request went. `onSuccess` updates the page
+async function confirmedReset(
+  message: string,
+  confirmLabel: string,
+  send: () => Promise<Response>,
+  onSuccess: () => Promise<void> | void
+): Promise<void> {
+  if (!(await isConfirmed(message, confirmLabel))) return;
   try {
-    const response = await api.resetConfig();
+    const response = await send();
     if (!response.ok) {
-      showToast(false, `${translate('toastError')} ${response.status}`);
+      showToast(false, `${translate('toastError')} (HTTP ${response.status})`);
       return;
     }
-    const loaded = await api.getConfig();
-    Object.assign(config, loaded);
-    for (const slider of resolvedSliders) {
-      const value = String(loaded[slider.configKey]);
-      slider.inputElement.value = value;
-      slider.displayElement.textContent = value + (slider.suffix ?? '');
-      syncFill(slider.inputElement);
-    }
-    eyeColorInput.value = rgb565ToHex(
-      loaded.eye_red,
-      loaded.eye_green,
-      loaded.eye_blue
-    );
-    showToast(true, translate('toastSaved'));
+    await onSuccess();
   } catch {
     showToast(false, translate('toastNoConnection'));
   }
 }
+
+// Saves defaults for some sliders and moves them back
+function resetSliders(keys: NumericEyeConfigKey[]): Promise<Response> {
+  const defaults = Object.fromEntries(
+    keys.map((key) => [key, DEFAULT_CONFIG[key]])
+  );
+  return api.saveConfig(api.encodeConfig(defaults));
+}
+
+function showSliderDefaults(keys: NumericEyeConfigKey[]): void {
+  for (const slider of resolvedSliders) {
+    if (keys.includes(slider.configKey)) {
+      setSlider(slider, DEFAULT_CONFIG[slider.configKey]);
+    }
+  }
+  showToast(true, translate('toastSaved'));
+}
+
+const RARITY_KEYS = raritySliders.map((slider) => slider.configKey);
+const SOUND_KEYS: NumericEyeConfigKey[] = ['sound_threshold'];
+
 configResetButton.addEventListener('click', () => {
-  void handleConfigReset();
+  void confirmedReset(
+    translate('modalConfigResetMsg'),
+    translate('btnConfigReset'),
+    api.resetConfig,
+    async () => {
+      applyConfig(await api.getConfig());
+      showToast(true, translate('toastSaved'));
+    }
+  );
 });
 
-async function handleWifiReset(): Promise<void> {
-  if (!(await isConfirmed(translate('modalWifiResetMsg')))) return;
-  try {
-    await api.resetWifi();
-    showToast(true, translate('toastRestarting'));
-  } catch {
-    showToast(false, translate('toastNoConnection'));
-  }
-}
 wifiResetButton.addEventListener('click', () => {
-  void handleWifiReset();
+  void confirmedReset(
+    translate('modalWifiResetMsg'),
+    translate('modalWifiResetConfirm'),
+    api.resetWifi,
+    () => showToast(true, translate('toastRestarting'))
+  );
 });
 
-async function handleExpressionReset(): Promise<void> {
-  if (!(await isConfirmed(translate('modalExpressionResetMsg')))) return;
-  try {
-    const response = await api.saveConfig(api.encodeConfig(RARITY_DEFAULTS));
-    if (!response.ok) {
-      showToast(false, `${translate('toastError')} ${response.status}`);
-      return;
-    }
-    for (const slider of resolvedRaritySliders) {
-      const value = RARITY_DEFAULTS[slider.configKey] ?? 0;
-      slider.inputElement.value = String(value);
-      slider.displayElement.textContent = String(value) + '%';
-      config[slider.configKey] = value;
-      syncFill(slider.inputElement);
-    }
-    showToast(true, translate('toastSaved'));
-  } catch {
-    showToast(false, translate('toastNoConnection'));
-  }
-}
 expressionResetButton.addEventListener('click', () => {
-  void handleExpressionReset();
+  void confirmedReset(
+    translate('modalExpressionResetMsg'),
+    translate('btnExpressionReset'),
+    () => resetSliders(RARITY_KEYS),
+    () => showSliderDefaults(RARITY_KEYS)
+  );
 });
 
-const SOUND_THRESHOLD_DEFAULT = 40;
-
-async function handleSoundReset(): Promise<void> {
-  if (!(await isConfirmed(translate('modalSoundResetMsg')))) return;
-  try {
-    await api.saveConfig(
-      api.encodeConfig({ sound_threshold: SOUND_THRESHOLD_DEFAULT })
-    );
-    const slider = resolvedSliders.find(
-      (candidate) => candidate.configKey === 'sound_threshold'
-    );
-    if (slider) {
-      slider.inputElement.value = String(SOUND_THRESHOLD_DEFAULT);
-      slider.displayElement.textContent = String(SOUND_THRESHOLD_DEFAULT);
-      config.sound_threshold = SOUND_THRESHOLD_DEFAULT;
-      syncFill(slider.inputElement);
-    }
-    showToast(true, translate('toastSaved'));
-  } catch {
-    showToast(false, translate('toastNoConnection'));
-  }
-}
 soundResetButton.addEventListener('click', () => {
-  void handleSoundReset();
+  void confirmedReset(
+    translate('modalSoundResetMsg'),
+    translate('btnSoundReset'),
+    () => resetSliders(SOUND_KEYS),
+    () => showSliderDefaults(SOUND_KEYS)
+  );
 });
 
 // Locale
@@ -370,45 +316,31 @@ localeSelect.addEventListener('change', () =>
 
 async function sendExpression(mode: Expression): Promise<void> {
   try {
-    await api.sendExpression(mode);
+    const response = await api.sendExpression(mode);
+    if (!response.ok) {
+      showToast(false, `${translate('toastError')} (HTTP ${response.status})`);
+    }
   } catch {
     showToast(false, translate('toastNoConnection'));
   }
 }
 
-document.getElementById('expression-eyeroll')!.addEventListener('click', () => {
-  void sendExpression(Expression.EyeRoll);
-});
-document
-  .getElementById('expression-startled')!
-  .addEventListener('click', () => {
-    void sendExpression(Expression.Startled);
+const expressionButtons: [string, Expression][] = [
+  ['expression-eyeroll', Expression.EyeRoll],
+  ['expression-startled', Expression.Startled],
+  ['expression-suspicious', Expression.Suspicious],
+  ['expression-angry', Expression.Angry],
+  ['expression-yawn', Expression.Yawn],
+  ['expression-delight', Expression.Delight],
+  ['expression-dizzy', Expression.Dizzy],
+  ['expression-sin', Expression.Sin],
+  ['expression-mimicry-reset', Expression.Reset],
+];
+for (const [id, mode] of expressionButtons) {
+  document.getElementById(id)!.addEventListener('click', () => {
+    void sendExpression(mode);
   });
-document
-  .getElementById('expression-suspicious')!
-  .addEventListener('click', () => {
-    void sendExpression(Expression.Suspicious);
-  });
-document.getElementById('expression-angry')!.addEventListener('click', () => {
-  void sendExpression(Expression.Angry);
-});
-document.getElementById('expression-yawn')!.addEventListener('click', () => {
-  void sendExpression(Expression.Yawn);
-});
-document.getElementById('expression-delight')!.addEventListener('click', () => {
-  void sendExpression(Expression.Delight);
-});
-document.getElementById('expression-dizzy')!.addEventListener('click', () => {
-  void sendExpression(Expression.Dizzy);
-});
-document.getElementById('expression-sin')!.addEventListener('click', () => {
-  void sendExpression(Expression.Sin);
-});
-document
-  .getElementById('expression-mimicry-reset')!
-  .addEventListener('click', () => {
-    void sendExpression(Expression.Reset);
-  });
+}
 
 // Bootstrap
 
@@ -418,17 +350,7 @@ initPreview(previewContext);
 initSync();
 
 try {
-  const loaded = await api.getConfig();
-  Object.assign(config, loaded);
-  for (const slider of resolvedSliders) {
-    const value = String(loaded[slider.configKey]);
-    slider.inputElement.value = value;
-    slider.displayElement.textContent = value + (slider.suffix ?? '');
-    syncFill(slider.inputElement);
-  }
-  eyeColorInput.value = rgb565ToHex(
-    loaded.eye_red,
-    loaded.eye_green,
-    loaded.eye_blue
-  );
-} catch {}
+  applyConfig(await api.getConfig());
+} catch {
+  // Offline, the sliders keep the defaults
+}

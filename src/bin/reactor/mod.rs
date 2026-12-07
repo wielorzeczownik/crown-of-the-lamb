@@ -94,37 +94,37 @@ impl SoundReactor {
       self.analyzer.set_gate(0);
     }
 
-    // Sound-triggered expressions
-    if eye.expr_mode == Expression::Normal {
-      if eye.drowsiness() > DELIGHT_DROWSINESS && self.rolls(config::delight_rarity()) {
-        // Company at last
-        eye.trigger_expr(Expression::Delight, 0.0);
-      } else if self.state.after_silence && self.rolls(config::startled_rarity()) {
-        // A sudden noise after silence spooks the Lamb
-        eye.trigger_expr(Expression::Startled, 0.0);
-      } else {
-        // Track rapid direction changes -> anger
-        self.dir_change_count = self.dir_change_count.saturating_add(1);
-        self.dir_change_window = DIR_CHANGE_WINDOW_FRAMES;
-        let spun_around = self.dir_change_count >= DIR_CHANGE_ANGRY_COUNT;
-        if spun_around && self.rolls(config::angry_rarity()) {
-          eye.trigger_expr(Expression::Angry, 0.0);
-          self.dir_change_count = 0;
-        } else if spun_around && self.rolls(config::dizzy_rarity()) {
-          // Too much back and forth, the room is spinning
-          eye.trigger_expr(Expression::Dizzy, 0.0);
-          self.dir_change_count = 0;
-        } else if self.rolls(config::suspicious_rarity()) {
-          // Random suspicion
-          let side = if self.state.direction == Direction::Left {
-            -SUSPICIOUS_GAZE_OFFSET
-          } else {
-            SUSPICIOUS_GAZE_OFFSET
-          };
-          eye.trigger_expr(Expression::Suspicious, side);
-        } else if self.rolls(config::eyeroll_rarity()) {
-          eye.trigger_expr(Expression::EyeRoll, 0.0);
-        }
+    // A mood already playing isn't interrupted by sound
+    if eye.expr_mode != Expression::Normal {
+      return;
+    }
+    if eye.drowsiness() > DELIGHT_DROWSINESS && self.rolls(config::delight_rarity()) {
+      // Company at last
+      eye.trigger_expr(Expression::Delight, 0.0);
+    } else if self.state.after_silence && self.rolls(config::startled_rarity()) {
+      // A sudden noise after silence spooks the Lamb
+      eye.trigger_expr(Expression::Startled, 0.0);
+    } else {
+      // Track rapid direction changes -> anger
+      self.dir_change_count = self.dir_change_count.saturating_add(1);
+      self.dir_change_window = DIR_CHANGE_WINDOW_FRAMES;
+      let spun_around = self.dir_change_count >= DIR_CHANGE_ANGRY_COUNT;
+      if spun_around && self.rolls(config::angry_rarity()) {
+        eye.trigger_expr(Expression::Angry, 0.0);
+        self.dir_change_count = 0;
+      } else if spun_around && self.rolls(config::dizzy_rarity()) {
+        // Too much back and forth, the room is spinning
+        eye.trigger_expr(Expression::Dizzy, 0.0);
+        self.dir_change_count = 0;
+      } else if self.rolls(config::suspicious_rarity()) {
+        let side = if self.state.direction == Direction::Left {
+          -SUSPICIOUS_GAZE_OFFSET
+        } else {
+          SUSPICIOUS_GAZE_OFFSET
+        };
+        eye.trigger_expr(Expression::Suspicious, side);
+      } else if self.rolls(config::eyeroll_rarity()) {
+        eye.trigger_expr(Expression::EyeRoll, 0.0);
       }
     }
   }

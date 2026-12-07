@@ -18,6 +18,7 @@ on:
       - 'rust-toolchain.toml'
       - '.cargo/config.toml'
       - 'scripts/**'
+      - 'keys/**'
   schedule:
     - cron: '0 12 * * 1'
   workflow_dispatch:
@@ -33,6 +34,8 @@ env:
   ESPFLASH_VERSION: 4.7.0
   # renovate: datasource=crate depName=espup
   ESPUP_VERSION: 0.19.0
+  # renovate: datasource=github-releases depName=esp-rs/rust-build extractVersion=^v(?<version>.+)$
+  ESP_RUST_VERSION: 1.100.0.0
 
 jobs:
   prepare-release:
@@ -196,7 +199,7 @@ jobs:
           tool: espup@${{ env.ESPUP_VERSION }}
 
       - name: Install Xtensa toolchain
-        run: espup install --targets esp32
+        run: espup install --targets esp32 --toolchain-version "$ESP_RUST_VERSION"
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -235,12 +238,23 @@ jobs:
             target/xtensa-esp32-none-elf/release/crown-of-the-lamb \
             dist/crown-of-the-lamb.bin
 
-      - name: Build OTA image (app only)
+      - name: Build signed OTA image (app only)
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
+          set -euo pipefail
+          if [[ -z "$OTA_SIGNING_KEY" ]]; then
+            echo "::error::OTA_SIGNING_KEY secret is missing, the crown would refuse an unsigned image"
+            exit 1
+          fi
           espflash save-image \
             --chip esp32 \
             target/xtensa-esp32-none-elf/release/crown-of-the-lamb \
-            dist/crown-of-the-lamb-ota.bin
+            "$RUNNER_TEMP/app.bin"
+          key="$RUNNER_TEMP/ota-signing.pem"
+          (umask 077 && printf '%s\n' "$OTA_SIGNING_KEY" >"$key")
+          scripts/sign-ota.sh "$RUNNER_TEMP/app.bin" "$key" dist/crown-of-the-lamb-ota.bin
+          rm -f "$key"
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
