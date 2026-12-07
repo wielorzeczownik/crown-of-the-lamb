@@ -34,7 +34,7 @@
     "stylelint": "18.1.0",
     "stylelint-config-recess-order": "7.10.1",
     "stylelint-config-standard": "41.1.0",
-    "subset-font": "2.9.0",
+    "subset-font": "2.10.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.0",
