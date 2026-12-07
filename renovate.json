@@ -11,6 +11,11 @@
       "allowedVersions": "!/^1\\.100\\.0\\.0$/"
     },
     {
+      "description": "picoserve 0.21 freezes the main loop when the portal is reloaded",
+      "matchPackageNames": ["picoserve"],
+      "allowedVersions": "<0.21"
+    },
+    {
       "matchSourceUrls": ["https://github.com/esp-rs/esp-hal"],
       "groupName": "esp-rs crates"
     },
