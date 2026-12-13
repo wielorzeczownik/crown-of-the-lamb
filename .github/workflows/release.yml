@@ -32,9 +32,9 @@ jobs:
       pull-requests: write
       issues: write
     outputs:
-      released: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
+      released: ${{ steps.urgent_release.outputs.release_created || steps.release.outputs.release_created }}
+      tag: ${{ steps.urgent_release.outputs.tag_name || steps.release.outputs.tag_name }}
+      version: ${{ steps.urgent_release.outputs.version || steps.release.outputs.version }}
     steps:
       - name: Merge release PR
         if: github.event_name == 'schedule'
@@ -46,6 +46,20 @@ jobs:
 
       - name: Release Please
         id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+
+      - name: Merge release PR for an urgent fix
+        id: urgent
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[SECURITY]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --state open --json number -q '.[0].number')
+          [ -z "$pr" ] || gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash
+
+      - name: Release Please after the urgent merge
+        id: urgent_release
+        if: steps.urgent.outcome == 'success'
         uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
 
   build-firmware:
