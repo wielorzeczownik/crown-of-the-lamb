@@ -1,6 +1,7 @@
 name: Bug report
 description: Something is not working correctly
 labels: [bug]
+assignees: [wielorzeczownik]
 body:
   - type: markdown
     attributes:

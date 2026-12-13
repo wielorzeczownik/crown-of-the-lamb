@@ -4,21 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'src/**'
-      - 'portal/index.html'
-      - 'portal/src/**'
-      - 'portal/plugins/**'
-      - 'portal/package.json'
-      - 'portal/package-lock.json'
-      - 'build.rs'
-      - 'partitions.csv'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'rust-toolchain.toml'
-      - '.cargo/config.toml'
-      - 'scripts/**'
-      - 'keys/**'
   schedule:
     - cron: '0 12 * * 1'
   workflow_dispatch:
@@ -38,147 +23,35 @@ env:
   ESP_RUST_VERSION: 1.97.0.0
 
 jobs:
-  prepare-release:
-    name: Prepare release
+  release-please:
+    name: Release PR
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: write
+      issues: write
     outputs:
-      released: ${{ steps.bump.outputs.released }}
-      version: ${{ steps.bump.outputs.version }}
-      tag: ${{ steps.bump.outputs.tag }}
-      prerelease: ${{ steps.kind.outputs.kind == 'rc' }}
-      commit_changes: ${{ steps.bump.outputs.commit_changes }}
+      released: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Decide release kind
-        id: kind
-        shell: bash
+      - name: Merge release PR
+        if: github.event_name == 'schedule'
         env:
-          EVENT: ${{ github.event_name }}
-          MESSAGE: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$EVENT" == push && "$MESSAGE" != *"[security]"* ]]; then
-            echo "kind=rc" >>"$GITHUB_OUTPUT"
-          else
-            echo "kind=stable" >>"$GITHUB_OUTPUT"
-          fi
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --state open --json number -q '.[0].number')
+          [ -z "$pr" ] || gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash
 
-      - name: Determine next version (git-cliff)
-        id: cliff_bumped
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          config: cliff.toml
-          args: --bumped-version
-        env:
-          OUTPUT: bumped-version.txt
-          GITHUB_REPO: ${{ github.repository }}
-
-      - name: Detect user-facing changes (git-cliff)
-        id: cliff_userfacing
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          config: cliff-release.toml
-          args: ${{ steps.kind.outputs.kind == 'rc' && format('{0}..{1}', github.event.before, github.sha) || '--unreleased' }} --context
-        env:
-          OUTPUT: user-facing.json
-          GITHUB_REPO: ${{ github.repository }}
-
-      - name: Count user-facing commits
-        id: userfacing
-        shell: bash
-        run: |
-          set -euo pipefail
-          count=$(jq '[.[].commits[]] | length' user-facing.json)
-          echo "User-facing commits since the last tag: $count"
-          echo "count=$count" >>"$GITHUB_OUTPUT"
-
-      - name: Install Rust toolchain
-        if: ${{ steps.userfacing.outputs.count != '0' && steps.kind.outputs.kind == 'stable' }}
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-
-      - name: Install cargo-edit
-        if: ${{ steps.userfacing.outputs.count != '0' && steps.kind.outputs.kind == 'stable' }}
-        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        env:
-          RUSTUP_TOOLCHAIN: stable
-        with:
-          tool: cargo-edit
-
-      - name: Bump project version
-        id: bump
-        if: ${{ steps.userfacing.outputs.count != '0' }}
-        shell: bash
-        env:
-          RELEASE_KIND: ${{ steps.kind.outputs.kind }}
-          CLIFF_BUMPED_VERSION: ${{ steps.cliff_bumped.outputs.content }}
-          RUSTUP_TOOLCHAIN: stable
-        run: bash scripts/bump-version.sh
-
-      - name: Generate release notes (git-cliff)
-        if: ${{ steps.bump.outputs.released == 'true' }}
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          config: cliff-release.toml
-          args: --unreleased --tag ${{ steps.bump.outputs.tag }}
-        env:
-          OUTPUT: release-notes.md
-          GITHUB_REPO: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Generate CHANGELOG.md (git-cliff)
-        if: ${{ steps.bump.outputs.released == 'true' && steps.kind.outputs.kind == 'stable' }}
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          config: cliff.toml
-          args: --tag ${{ steps.bump.outputs.tag }}
-        env:
-          OUTPUT: CHANGELOG.md
-          GITHUB_REPO: ${{ github.repository }}
-
-      - name: Stage release files
-        if: ${{ steps.bump.outputs.released == 'true' && steps.bump.outputs.commit_changes == 'true' }}
-        run: git add Cargo.toml Cargo.lock CHANGELOG.md
-
-      - name: Stage changelog
-        if: ${{ steps.bump.outputs.released == 'true' && steps.bump.outputs.commit_changes == 'false' && steps.kind.outputs.kind == 'stable' }}
-        run: git add CHANGELOG.md
-
-      - name: Commit release (verified)
-        if: ${{ steps.bump.outputs.released == 'true' && steps.kind.outputs.kind == 'stable' }}
-        uses: qoomon/actions--create-commit@7102b1a8b3cb8716dc70dbeb6d774c375d779d2f # v1.2.5
-        with:
-          message: 'chore(release): ${{ steps.bump.outputs.tag }} [skip ci]'
-          skip-empty: true
-
-      - name: Push commit
-        if: ${{ steps.bump.outputs.released == 'true' && steps.kind.outputs.kind == 'stable' }}
-        run: git push
-
-      - name: Create tag
-        if: ${{ steps.bump.outputs.released == 'true' }}
-        run: git tag '${{ steps.bump.outputs.tag }}'
-
-      - name: Push tag
-        if: ${{ steps.bump.outputs.released == 'true' }}
-        run: git push origin 'refs/tags/${{ steps.bump.outputs.tag }}'
-
-      - name: Upload release notes
-        if: ${{ steps.bump.outputs.released == 'true' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-notes
-          path: release-notes.md
+      - name: Release Please
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
 
   build-firmware:
     name: Firmware
-    needs: prepare-release
-    if: ${{ needs.prepare-release.outputs.released == 'true' }}
+    needs: release-please
+    if: ${{ needs.release-please.outputs.released == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -187,7 +60,7 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare-release.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.tag }}
           persist-credentials: false
 
       - name: Install host Rust toolchain
@@ -266,11 +139,11 @@ jobs:
     name: Release
     environment:
       name: release
-      url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.prepare-release.outputs.tag }}
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ needs.release-please.outputs.tag }}
     needs:
-      - prepare-release
+      - release-please
       - build-firmware
-    if: ${{ needs.prepare-release.outputs.released == 'true' }}
+    if: ${{ needs.release-please.outputs.released == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -287,7 +160,7 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prepare-release.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.tag }}
           persist-credentials: false
           path: source
 
@@ -313,26 +186,12 @@ jobs:
           sha256sum -- *.bin | sort -k2 >SHA256SUMS
           cat SHA256SUMS
 
-      - name: Download release notes
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-notes
-          path: .
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          tag_name: ${{ needs.prepare-release.outputs.tag }}
-          name: ${{ needs.prepare-release.outputs.tag }}
-          body_path: release-notes.md
-          prerelease: ${{ needs.prepare-release.outputs.prerelease }}
-          draft: true
-          files: dist/*
-
       - name: Publish GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.prepare-release.outputs.tag }}
-          LATEST: ${{ needs.prepare-release.outputs.prerelease != 'true' }}
-        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$LATEST"
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

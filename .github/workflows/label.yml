@@ -3,46 +3,38 @@ name: Label
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/labels.yml'
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: label-${{ github.event.pull_request.number }}
+  group: label-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   label:
     name: Apply labels
-    if: github.actor != 'renovate[bot]'
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'renovate[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
     steps:
-      - name: Label by changed paths
-        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
-
-      - name: Label a first contribution
-        if: ${{ contains(fromJSON('["FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR"]'), github.event.pull_request.author_association) }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.html_url }}
-        run: gh pr edit "$PR" --add-label 'first contribution'
-
-      - name: Label a breaking change
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.html_url }}
-          TITLE: ${{ github.event.pull_request.title }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$TITLE" =~ ^[a-z]+(\([^\)]*\))?!: ]]; then
-            gh pr edit "$PR" --add-label 'breaking change'
-          else
-            gh pr edit "$PR" --remove-label 'breaking change'
-          fi
+      - name: Label by paths and title
+        uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: autolabeler.yml
 
       - name: Label by size
         uses: CodelyTV/pr-size-labeler@19c335e7695ba922de938806dd129f0a9b992644 # v1.12.0
@@ -56,9 +48,29 @@ jobs:
           l_label: 'size:L'
           l_max_size: '500'
           xl_label: 'size:XL'
-          files_to_ignore: '*package-lock.json *.lock'
+          files_to_ignore: '*package-lock.json'
           message_if_xl: >-
             This pull request changes more than 500 lines, not counting lockfiles.
             Please check that it is not addressing several unrelated things at
             once, because a review this large is a review that misses things.
             It may be asked to be split before it is merged.
+
+  sync:
+    name: Sync labels
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sync labels
+        uses: crazy-max/ghaction-github-labeler@092cfbf23c7572d3b5d55be3d667ede3df412e52 # v7.0.0
+        with:
+          defaults: .github/labels.yml
+          files: .github/labels.yml

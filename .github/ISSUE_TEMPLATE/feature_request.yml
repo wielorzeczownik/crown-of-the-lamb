@@ -1,6 +1,7 @@
 name: Feature request
 description: Suggest an improvement or new functionality
 labels: [enhancement]
+assignees: [wielorzeczownik]
 body:
   - type: textarea
     id: problem
