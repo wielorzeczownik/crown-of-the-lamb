@@ -188,7 +188,7 @@ dependencies = [
  "edge-dhcp",
  "embassy-executor",
  "embassy-net",
- "embassy-sync 0.8.0",
+ "embassy-sync 0.9.0",
  "embassy-time",
  "embedded-graphics",
  "embedded-hal 1.0.0",
@@ -594,6 +594,20 @@ dependencies = [
  "futures-core",
  "futures-sink",
  "heapless 0.9.4",
+]
+
+[[package]]
+name = "embassy-sync"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23c06913a13bb2873162c05f7177f2f59c4835808a829c7c7315588463ae1c53"
+dependencies = [
+ "critical-section",
+ "embedded-io-async 0.7.0",
+ "futures-core",
+ "futures-sink",
+ "heapless 0.9.4",
+ "mutex-traits",
 ]
 
 [[package]]
@@ -1518,6 +1532,12 @@ dependencies = [
  "embedded-hal 1.0.0",
  "heapless 0.8.0",
 ]
+
+[[package]]
+name = "mutex-traits"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3929f2b5633d29cf7b6624992e5f3c1e9334f1193423e12d17be4faf678cde3f"
 
 [[package]]
 name = "nb"
