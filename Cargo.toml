@@ -27,7 +27,7 @@ embedded-graphics = "0.8.2"
 
 # Stored config shape (the flash I/O itself is Xtensa-only, below)
 sequential-storage = { version = "8.0.2", features = ["postcard"] }
-serde              = { version = "1.0.228", default-features = false, features = ["derive", "alloc"] }
+serde              = { version = "1.0.230", default-features = false, features = ["derive", "alloc"] }
 heapless           = { version = "0.9.4", features = ["serde"] }
 
 # DSP, math, and RNG
