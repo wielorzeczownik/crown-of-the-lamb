@@ -26,7 +26,7 @@ test = false
 embedded-graphics = "0.8.2"
 
 # Stored config shape (the flash I/O itself is Xtensa-only, below)
-sequential-storage = { version = "8.0.0", features = ["postcard"] }
+sequential-storage = { version = "8.0.2", features = ["postcard"] }
 serde              = { version = "1.0.228", default-features = false, features = ["derive", "alloc"] }
 heapless           = { version = "0.9.3", features = ["serde"] }
 
@@ -71,8 +71,8 @@ mipidsi          = "0.10.0"
 nb               = "1.1.0"
 
 # Flash storage with wear leveling
-embedded-storage       = "0.3.1"
-embedded-storage-async = "0.4.1"
+embedded-storage       = "0.3.2"
+embedded-storage-async = "0.4.2"
 
 # Serialization used by the web handlers
 serde-json-core = "0.7.0"
