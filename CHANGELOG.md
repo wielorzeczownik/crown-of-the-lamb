@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.1.3](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.2...v3.1.3) (2026-12-14)
+
+
+### Fixed
+
+* **deps:** lock file maintenance ([#273](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/273)) ([357bfaf](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/357bfaf76e792e84366747ab9ff5d9d64a53466a))
+* **deps:** update embassy crates ([#271](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/271)) ([ada55ee](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/ada55eef8647125da7ef6cf0c77dfb50ef63e24c))
+* **deps:** update rust crate defmt to 1.2.0 ([#259](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/259)) ([ae47bb0](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/ae47bb0f88a5617febf026677d0effd4c4ac95d8))
+* **deps:** update rust crate edge-dhcp to 0.8.1 ([#260](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/260)) ([a973bb5](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/a973bb556116b9fa1d0f5232bfd7149c5fa230a4))
+* **deps:** update rust crate heapless to 0.9.4 ([#261](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/261)) ([a985a7b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/a985a7b8ec33e7db3244e68377d4b82bdbc4bcd1))
+* **deps:** update rust crate micromath to 2.2.0 ([#262](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/262)) ([d3cc478](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/d3cc47886e67885630b0d09cb7e7d34ce93b8353))
+* **deps:** update rust crate serde to 1.0.230 ([#263](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/263)) ([d41b790](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/d41b790884891af8d780059d6c278a723a44e73e))
+* **deps:** update rust crate sha2 to 0.11.3 ([#264](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/264)) ([04aaa4b](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/04aaa4bf85eca41573ec3f6af6d82f821a420d2e))
+* **deps:** update rust crate simple-dns to 0.13.1 ([#265](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/265)) ([44d7b49](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/44d7b4985d40e95362cc91e5ed3652af6afe6e75))
+* **deps:** update storage crates ([#266](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/266)) ([a8de255](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/a8de2558588da391dfb6a2af3df5ccb102ec3548))
+
 ## [3.1.2](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.1...v3.1.2) (2026-12-07)
 
 ### Fixed
