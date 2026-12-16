@@ -69,7 +69,7 @@ cd ..
 
 shfmt --diff scripts/
 shellcheck scripts/*.sh
-actionlint
+jactionlint
 npx prettier --check .
 npx --yes markdownlint-cli2 "**/*.md"
 ```
