@@ -10,8 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
-  ACTIONLINT_VERSION: 1.7.12
   # renovate: datasource=crate depName=espup
   ESPUP_VERSION: 0.19.0
   # renovate: datasource=github-releases depName=esp-rs/rust-build extractVersion=^v(?<version>.+)$
@@ -92,10 +90,7 @@ jobs:
 
       - name: Lint workflows
         if: ${{ !cancelled() && steps.filter.outputs.workflows == 'true' }}
-        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
-        with:
-          version: ${{ env.ACTIONLINT_VERSION }}
-          shellcheck: true
+        uses: jdx/jactionlint@a802612e0846e690cda57bfdd3113b53cf4683a2 # v2.7.2
 
       - name: Format check
         if: ${{ !cancelled() && steps.filter.outputs.format == 'true' }}
