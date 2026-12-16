@@ -22,6 +22,10 @@ env:
   # renovate: datasource=github-releases depName=esp-rs/rust-build extractVersion=^v(?<version>.+)$
   ESP_RUST_VERSION: 1.97.0.0
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   release-please:
     name: Release PR
