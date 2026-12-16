@@ -22,9 +22,9 @@ jobs:
   label:
     name: Apply labels
     if: >-
-      github.event_name == 'pull_request' &&
+      ${{ github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'renovate[bot]'
+      github.actor != 'renovate[bot]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -57,7 +57,7 @@ jobs:
 
   sync:
     name: Sync labels
-    if: github.event_name != 'pull_request'
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

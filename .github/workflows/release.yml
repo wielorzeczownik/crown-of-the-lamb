@@ -41,7 +41,7 @@ jobs:
       version: ${{ steps.urgent_release.outputs.version || steps.release.outputs.version }}
     steps:
       - name: Merge release PR
-        if: github.event_name == 'schedule'
+        if: ${{ github.event_name == 'schedule' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -54,7 +54,7 @@ jobs:
 
       - name: Merge release PR for an urgent fix
         id: urgent
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[SECURITY]')
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[SECURITY]') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -63,7 +63,7 @@ jobs:
 
       - name: Release Please after the urgent merge
         id: urgent_release
-        if: steps.urgent.outcome == 'success'
+        if: ${{ steps.urgent.outcome == 'success' }}
         uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
 
   build-firmware:
