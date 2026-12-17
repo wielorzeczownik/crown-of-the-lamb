@@ -28,7 +28,7 @@
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
     "eslint-plugin-sonarjs": "4.2.3",
-    "eslint-plugin-unicorn": "80.0.0",
+    "eslint-plugin-unicorn": "81.0.2",
     "jiti": "2.7.0",
     "prettier": "3.10.2",
     "stylelint": "18.2.0",
