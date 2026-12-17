@@ -75,14 +75,16 @@ const textBindings: TextBinding[] = [
   { elementId: 'modal-cancel', key: 'modalCancel' },
 ];
 
-function detectLocale(): LocaleCode {
-  const stored = localStorage.getItem(STORAGE_KEY) as LocaleCode | null;
-  if (stored && Object.hasOwn(SUPPORTED, stored)) return stored;
+function isSupported(code: string): code is LocaleCode {
+  return Object.hasOwn(SUPPORTED, code);
+}
 
-  const browserLang = navigator.language
-    .slice(0, 2)
-    .toLowerCase() as LocaleCode;
-  return Object.hasOwn(SUPPORTED, browserLang) ? browserLang : 'en';
+function detectLocale(): LocaleCode {
+  const stored = localStorage.getItem(STORAGE_KEY) ?? '';
+  if (isSupported(stored)) return stored;
+
+  const browserLang = navigator.language.slice(0, 2).toLowerCase();
+  return isSupported(browserLang) ? browserLang : 'en';
 }
 
 const localeState = { current: detectLocale() };
