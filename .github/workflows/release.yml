@@ -71,6 +71,7 @@ jobs:
     if: ${{ needs.release-please.outputs.released == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    environment: release # holds OTA_SIGNING_KEY
     permissions:
       contents: read
     steps:
