@@ -14,7 +14,7 @@ export function isConfirmed(
   confirmLabel: string
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousFocus = document.activeElement;
 
     messageElement.textContent = message;
     confirmButton.textContent = confirmLabel;
@@ -27,7 +27,7 @@ export function isConfirmed(
       cancelButton.removeEventListener('click', onCancel);
       overlay.removeEventListener('click', onOverlay);
       document.removeEventListener('keydown', onKey);
-      previousFocus?.focus();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
       resolve(wasConfirmed);
     }
 
