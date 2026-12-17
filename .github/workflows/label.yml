@@ -22,14 +22,14 @@ jobs:
   label:
     name: Apply labels
     if: >-
-      github.event_name == 'pull_request' &&
+      ${{ github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'renovate[bot]'
+      github.actor != 'renovate[bot]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # add labels and the large PR comment
     steps:
       - name: Label by paths and title
         uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
@@ -57,12 +57,12 @@ jobs:
 
   sync:
     name: Sync labels
-    if: github.event_name != 'pull_request'
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: write
+      issues: write # create and update repository labels
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
