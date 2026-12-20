@@ -227,7 +227,8 @@ async fn main(spawner: Spawner) -> ! {
   // DISPOFF hides the confetti instead
   let _backlight = Output::new(peripherals.GPIO15, Level::High, OutputConfig::default());
 
-  esp_alloc::heap_allocator!(size: HEAP_SIZE);
+  // Bootloader leftovers, so the heap does not eat the stack
+  esp_alloc::heap_allocator!(#[esp_hal::ram(reclaimed)] size: HEAP_SIZE);
 
   defmt::info!("boot: firmware v{}", env!("CARGO_PKG_VERSION"));
 
