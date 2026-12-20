@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.5](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.4...v3.1.5) (2026-12-20)
+
+
+### Fixed
+
+* **deps:** update esp-rs crates ([#272](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/272)) ([2fc08d4](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/2fc08d40159f16ed5219d9b47a59e9799e07b34c))
+* **firmware:** move heap to reclaimed RAM, unpin picoserve ([#285](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/285)) ([6e154f4](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/6e154f4a7921b44692e94ff0ae0b3d94a29b278f))
+
 ## [3.1.4](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.3...v3.1.4) (2026-12-17)
 
 
