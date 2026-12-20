@@ -27,6 +27,7 @@ use esp_hal::{
   analog::adc::{Adc, AdcConfig, Attenuation},
   clock::CpuClock,
   delay::Delay,
+  flash::{Config as FlashConfig, Flash},
   gpio::{Level, Output, OutputConfig},
   rng::Rng,
   spi::master::{Config as SpiConfig, Spi},
@@ -37,7 +38,6 @@ use esp_println as _;
 use esp_radio::wifi::{
   Config as WifiConfig, ControllerConfig, Interface, Ssid, WifiController, ap::AccessPointConfig,
 };
-use esp_storage::FlashStorage;
 use lcd::Lcd;
 use mipidsi::{
   Builder,
@@ -232,14 +232,15 @@ async fn main(spawner: Spawner) -> ! {
   defmt::info!("boot: firmware v{}", env!("CARGO_PKG_VERSION"));
 
   // Must come before any StoredConfig::load/save
-  storage::init(FlashStorage::new(peripherals.FLASH)).await;
+  let flash = Flash::new(peripherals.FLASH, FlashConfig::default()).expect("unknown flash chip");
+  storage::init(flash).await;
 
   let stored = storage::StoredConfig::load().await;
   cotl::config::apply_stored(&stored);
   defmt::info!("config: loaded ssid={}", stored.ssid.as_str());
 
   let timg0 = TimerGroup::new(peripherals.TIMG0);
-  esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+  esp_rtos::start(timg0.timer0);
 
   // Display
   let mut display = setup_display(
@@ -256,7 +257,7 @@ async fn main(spawner: Spawner) -> ! {
   let mut adc1_config = AdcConfig::new();
   let mut mic_left = adc1_config.enable_pin(peripherals.GPIO34, Attenuation::_11dB);
   let mut mic_right = adc1_config.enable_pin(peripherals.GPIO35, Attenuation::_11dB);
-  let mut adc1 = Adc::new(peripherals.ADC1, adc1_config);
+  let mut adc1 = Adc::new(peripherals.ADC1, adc1_config).expect("ADC1 init");
 
   // WiFi access point + network stack
   let (_wifi_ctrl, stack, net_runner) = setup_network(peripherals.WIFI, stored.ssid.as_str());
@@ -325,11 +326,11 @@ async fn main(spawner: Spawner) -> ! {
           while Instant::now() < next_sample {}
           next_sample += MIC_SAMPLE_PERIOD;
           let left = nb::block!(adc1.read_oneshot(&mut mic_left))
-            .inspect_err(|()| defmt::warn!("adc: left read failed"))
+            .inspect_err(|_| defmt::warn!("adc: left read failed"))
             .ok()
             .map(f32::from);
           let right = nb::block!(adc1.read_oneshot(&mut mic_right))
-            .inspect_err(|()| defmt::warn!("adc: right read failed"))
+            .inspect_err(|_| defmt::warn!("adc: right read failed"))
             .ok()
             .map(f32::from);
           (left, right)

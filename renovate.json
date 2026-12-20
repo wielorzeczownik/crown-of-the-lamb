@@ -6,11 +6,6 @@
   },
   "packageRules": [
     {
-      "description": "esp 1.100.0.0 builds firmware that hangs at boot",
-      "matchPackageNames": ["esp-rs/rust-build"],
-      "allowedVersions": "!/^1\\.100\\.0\\.0$/"
-    },
-    {
       "description": "picoserve 0.21 freezes the main loop when the portal is reloaded",
       "matchPackageNames": ["picoserve"],
       "allowedVersions": "<0.21"

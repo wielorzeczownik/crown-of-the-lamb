@@ -32,12 +32,20 @@ pub async fn target() -> Option<(u32, u32)> {
 /// Erases and programs one full sector at abs_offset.
 pub async fn write_sector(abs_offset: u32, sector: &[u8; FLASH_SECTOR_SIZE]) -> bool {
   with_flash(|flash| {
-    flash
-      .erase(abs_offset, abs_offset + FLASH_SECTOR_SIZE as u32)
-      .is_ok()
-      && flash.write_nor(abs_offset, sector).is_ok()
+    let mut buf = [0u8; PARTITION_TABLE_MAX_LEN];
+    let pt = read_partition_table(flash, &mut buf).ok()?;
+    let entry = pt
+      .iter()
+      .find(|part| (part.offset()..part.offset() + part.len()).contains(&abs_offset))?;
+    let offset = abs_offset - entry.offset();
+    let mut region = entry.as_auto_flash_region(flash);
+    region
+      .erase(offset, offset + FLASH_SECTOR_SIZE as u32)
+      .ok()?;
+    region.write(offset, sector).ok()
   })
   .await
+  .is_some()
 }
 
 /// Commits the update.

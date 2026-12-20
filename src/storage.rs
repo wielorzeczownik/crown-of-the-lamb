@@ -10,7 +10,10 @@ use embedded_storage::nor_flash::{
 #[cfg(target_arch = "xtensa")]
 use embedded_storage_async::nor_flash::{ErrorType, NorFlash, ReadNorFlash};
 #[cfg(target_arch = "xtensa")]
-use esp_storage::FlashStorage;
+use esp_bootloader_esp_idf::partitions::{
+  DataPartitionSubType, FlashRegion, FlashStorage, PARTITION_TABLE_MAX_LEN, PartitionType,
+  read_partition_table,
+};
 use sequential_storage::map::PostcardValue;
 #[cfg(target_arch = "xtensa")]
 use sequential_storage::{
@@ -41,9 +44,9 @@ const CONFIG_KEY: u8 = 2;
 #[cfg(target_arch = "xtensa")]
 pub static SAVE_SIGNAL: Signal<CriticalSectionRawMutex, ()> = Signal::new();
 
-// Config partition from partitions.csv, 0x3D0000..0x3F0000
+// Whole config partition from partitions.csv, offsets are relative to its start
 #[cfg(target_arch = "xtensa")]
-const CONFIG_RANGE: Range<u32> = 0x3D_0000..0x3F_0000;
+const CONFIG_RANGE: Range<u32> = 0..0x2_0000;
 
 #[cfg(target_arch = "xtensa")]
 static FLASH: Mutex<CriticalSectionRawMutex, Option<FlashStorage<'static>>> = Mutex::new(None);
@@ -60,44 +63,56 @@ pub(crate) async fn with_flash<R>(op: impl FnOnce(&mut FlashStorage<'static>) ->
   op(guard.as_mut().expect("storage::init() was not called"))
 }
 
-// Blocking FlashStorage dressed up as async for sequential-storage, the futures
+#[cfg(target_arch = "xtensa")]
+fn config_region<'a>(flash: &'a mut FlashStorage<'static>) -> Option<BlockingFlash<'a>> {
+  let mut buf = [0u8; PARTITION_TABLE_MAX_LEN];
+  read_partition_table(flash, &mut buf)
+    .ok()?
+    .find_partition(PartitionType::Data(DataPartitionSubType::Undefined))
+    .ok()??
+    .as_flash_region(flash)
+    .ok()
+    .map(BlockingFlash)
+}
+
+// Blocking FlashRegion dressed up as async for sequential-storage, the futures
 // are ready at once
 #[cfg(target_arch = "xtensa")]
-struct BlockingFlash<'a>(&'a mut FlashStorage<'static>);
+struct BlockingFlash<'a>(FlashRegion<'a, 'static>);
 
 #[cfg(target_arch = "xtensa")]
 impl ErrorType for BlockingFlash<'_> {
-  type Error = <FlashStorage<'static> as SyncErrorType>::Error;
+  type Error = <FlashRegion<'static, 'static> as SyncErrorType>::Error;
 }
 
 #[cfg(target_arch = "xtensa")]
 impl ReadNorFlash for BlockingFlash<'_> {
-  const READ_SIZE: usize = <FlashStorage<'static> as SyncReadNorFlash>::READ_SIZE;
+  const READ_SIZE: usize = <FlashRegion<'static, 'static> as SyncReadNorFlash>::READ_SIZE;
 
   fn read(
     &mut self,
     offset: u32,
     bytes: &mut [u8],
   ) -> impl Future<Output = Result<(), Self::Error>> {
-    ready(SyncReadNorFlash::read(self.0, offset, bytes))
+    ready(SyncReadNorFlash::read(&mut self.0, offset, bytes))
   }
 
   fn capacity(&self) -> usize {
-    SyncReadNorFlash::capacity(self.0)
+    SyncReadNorFlash::capacity(&self.0)
   }
 }
 
 #[cfg(target_arch = "xtensa")]
 impl NorFlash for BlockingFlash<'_> {
-  const WRITE_SIZE: usize = <FlashStorage<'static> as SyncNorFlash>::WRITE_SIZE;
-  const ERASE_SIZE: usize = <FlashStorage<'static> as SyncNorFlash>::ERASE_SIZE;
+  const WRITE_SIZE: usize = <FlashRegion<'static, 'static> as SyncNorFlash>::WRITE_SIZE;
+  const ERASE_SIZE: usize = <FlashRegion<'static, 'static> as SyncNorFlash>::ERASE_SIZE;
 
   fn erase(&mut self, from: u32, to: u32) -> impl Future<Output = Result<(), Self::Error>> {
-    ready(SyncNorFlash::erase(self.0, from, to))
+    ready(SyncNorFlash::erase(&mut self.0, from, to))
   }
 
   fn write(&mut self, offset: u32, bytes: &[u8]) -> impl Future<Output = Result<(), Self::Error>> {
-    ready(SyncNorFlash::write(self.0, offset, bytes))
+    ready(SyncNorFlash::write(&mut self.0, offset, bytes))
   }
 }
 
@@ -166,7 +181,10 @@ impl StoredConfig {
   pub async fn load() -> Self {
     let mut guard = FLASH.lock().await;
     let flash = guard.as_mut().expect("storage::init() was not called");
-    let mut bf = BlockingFlash(flash);
+    let Some(mut bf) = config_region(flash) else {
+      defmt::error!("config: no config partition, using defaults");
+      return Self::default();
+    };
     let mut map =
       MapStorage::<u8, _, _>::new(&mut bf, MapConfig::new(CONFIG_RANGE), Cache::new_uncached());
     let mut buf = [0u8; FLASH_BUF_SIZE];
@@ -181,7 +199,9 @@ impl StoredConfig {
   pub async fn save(&self) {
     let mut guard = FLASH.lock().await;
     let flash = guard.as_mut().expect("storage::init() was not called");
-    let mut bf = BlockingFlash(flash);
+    let Some(mut bf) = config_region(flash) else {
+      return;
+    };
     let mut map =
       MapStorage::<u8, _, _>::new(&mut bf, MapConfig::new(CONFIG_RANGE), Cache::new_uncached());
     let mut buf = [0u8; FLASH_BUF_SIZE];
