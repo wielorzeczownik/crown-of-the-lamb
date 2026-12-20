@@ -214,7 +214,6 @@ dependencies = [
  "esp-println",
  "esp-radio",
  "esp-rtos",
- "esp-storage",
  "heapless 0.9.4",
  "microfft",
  "micromath",
@@ -818,6 +817,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5ab29fbac6e381319df12f943869c98846be35face209e3cbac2cc1aa7333ab2"
 dependencies = [
  "document-features",
+ "embedded-storage",
  "esp-config",
  "esp-hal",
  "esp-hal-procmacros",
@@ -1055,22 +1055,6 @@ dependencies = [
  "portable-atomic",
  "riscv",
  "xtensa-lx",
-]
-
-[[package]]
-name = "esp-storage"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2799898c6cd8e92aa1ec2cc77337717d8c5535c8228b4aa48c998f608a12981"
-dependencies = [
- "document-features",
- "embedded-storage",
- "esp-hal",
- "esp-hal-procmacros",
- "esp-metadata-generated",
- "esp-rom-sys",
- "esp-sync",
- "esp32",
 ]
 
 [[package]]
