@@ -44,7 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --state open --json number -q '.[0].number')
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --author 'app/github-actions' --state open --json number -q '.[0].number')
           [ -z "$pr" ] || gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash
 
       - name: Release Please
@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --state open --json number -q '.[0].number')
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --label 'autorelease: pending' --author 'app/github-actions' --state open --json number -q '.[0].number')
           [ -z "$pr" ] || gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash
 
       - name: Release Please after the urgent merge
