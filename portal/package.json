@@ -36,7 +36,7 @@
     "stylelint-config-standard": "41.1.0",
     "subset-font": "2.10.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vite": "8.4.4",
     "vite-plugin-html": "3.2.2",
     "vite-plugin-singlefile": "2.3.4",
