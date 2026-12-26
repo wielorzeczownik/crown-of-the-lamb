@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.6](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.5...v3.1.6) (2026-12-26)
+
+
+### Fixed
+
+* **deps:** lock file maintenance ([#290](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/290)) ([165d59f](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/165d59fd6a2b48a1fa3ee446295b463138efae22))
+
 ## [3.1.5](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.4...v3.1.5) (2026-12-20)
 
 
