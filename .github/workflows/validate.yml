@@ -95,7 +95,7 @@ jobs:
 
       - name: Lint workflows
         if: ${{ !cancelled() && steps.filter.outputs.workflows == 'true' }}
-        uses: jdx/jactionlint@a802612e0846e690cda57bfdd3113b53cf4683a2 # v2.7.2
+        uses: jdx/arbitre@89e2bcc95c89e7d4509061a19636c436f808a726 # v3.0.0
 
       - name: Format check
         if: ${{ !cancelled() && steps.filter.outputs.format == 'true' }}
