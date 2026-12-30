@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.7](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.6...v3.1.7) (2026-12-30)
+
+
+### Fixed
+
+* **deps:** lock file maintenance ([#303](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/303)) ([c5948c6](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/c5948c631e8ac75d2c9ce31b55b36db3f25fdc20))
+* **deps:** update rust crate ed25519-compact to 2.8.0 ([#300](https://github.com/wielorzeczownik/crown-of-the-lamb/issues/300)) ([8f0d6e2](https://github.com/wielorzeczownik/crown-of-the-lamb/commit/8f0d6e272b4ca67638bf0968f37ca9b750bd39df))
+
 ## [3.1.6](https://github.com/wielorzeczownik/crown-of-the-lamb/compare/v3.1.5...v3.1.6) (2026-12-26)
 
 
